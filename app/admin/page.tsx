@@ -88,6 +88,7 @@ export default function AdminDashboard() {
       birthDateBs: b.clients.birth_date ? adToBs(b.clients.birth_date) : null,
       birthTime: b.clients.birth_time,
       birthPlace: b.clients.birth_place,
+      clientLocation: b.clients.current_location,
     }));
     window.open(`https://wa.me/${toWaNumber(b.clients.phone)}?text=${msg}`, "_blank");
   };

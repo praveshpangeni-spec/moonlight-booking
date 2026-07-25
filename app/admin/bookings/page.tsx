@@ -5,8 +5,8 @@ import { supabase } from "@/lib/supabase";
 import { format } from "date-fns";
 import { SERVICE_LABELS, type ServiceType } from "@/lib/database.types";
 import { CheckCircle, Wallet, MessageCircle, ChevronDown, ChevronUp, Search, Plus, Pencil, Save, X, Trash2 } from "lucide-react";
-import { COUNTRY_CODES, toWaNumber } from "@/lib/countries";
-import { tzToTz, fmt12 as tzFmt12, getTzAbbr, todayIn, currentTimeIn } from "@/lib/timezone";
+import { toWaNumber } from "@/lib/countries";
+import { tzToTz, fmt12 as tzFmt12, getTzAbbr, todayIn, currentTimeIn, COMMON_TIMEZONES } from "@/lib/timezone";
 import { useBusiness } from "@/lib/business";
 import BirthDatePicker from "@/components/BirthDatePicker";
 import { addToCalendar, markCalendarPaid, deleteCalendarEvent, updateCalendarEvent } from "@/lib/calendar";
@@ -49,13 +49,6 @@ const STATUS_COLOR: Record<string, string> = {
 
 const ACTIVE_SERVICES: ServiceType[] = ["birth_chart", "compatibility"];
 
-// Only the timezones the admin actually works with.
-const BOOKING_TIMEZONES = [
-  { value: "America/Toronto", label: "Toronto (ET)" },
-  { value: "Asia/Kathmandu", label: "Nepal (NPT)" },
-  { value: "America/Denver",  label: "Colorado / Denver (MT)" },
-];
-
 // Payment methods offered.
 const PAYMENT_METHODS = [
   { value: "esewa",         label: "eSewa" },
@@ -66,6 +59,7 @@ const PAYMENT_METHODS = [
 const DEFAULT_ADD = {
   clientName: "", clientPhone: "", clientCountryCode: "+977",
   clientBirthDate: "", clientBirthDateLabel: "", clientBirthTime: "", clientBirthPlace: "",
+  clientCurrentLocation: "",
   service: "birth_chart" as ServiceType,
   date: format(new Date(), "yyyy-MM-dd"),
   slotMode: "auto" as "auto" | "custom",  // "auto" = pick from availability, "custom" = manual time+duration
@@ -102,9 +96,9 @@ export default function BookingsPage() {
   const svcPrice    = (key: string) => serviceByKey(key)?.price ?? SERVICE_LABELS[key as ServiceType]?.price ?? 0;
   const svcDuration = (key: string) => serviceByKey(key)?.duration_minutes ?? SERVICE_LABELS[key as ServiceType]?.duration ?? 60;
   const svcNameEn   = (key: string) => serviceByKey(key)?.name_en ?? SERVICE_LABELS[key as ServiceType]?.en ?? key;
-  const bookingTimezones = BOOKING_TIMEZONES.some(z => z.value === biz.timezone)
-    ? BOOKING_TIMEZONES
-    : [{ value: biz.timezone, label: `Business (${getTzAbbr(biz.timezone)})` }, ...BOOKING_TIMEZONES];
+  const bookingTimezones = COMMON_TIMEZONES.some(z => z.value === biz.timezone)
+    ? COMMON_TIMEZONES
+    : [{ value: biz.timezone, label: `Business (${getTzAbbr(biz.timezone)})` }, ...COMMON_TIMEZONES];
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [filter, setFilter] = useState<Status>("all");
   const [search, setSearch] = useState("");
@@ -126,7 +120,7 @@ export default function BookingsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({
     date: "", startTime: "", duration: "", status: "", paymentMethod: "", paymentStatus: "", amount: "", currency: "NPR", adminNotes: "",
-    clientName: "", clientPhone: "", clientBirthDate: "", clientBirthTime: "", clientBirthPlace: "",
+    clientName: "", clientPhone: "", clientBirthDate: "", clientBirthTime: "", clientBirthPlace: "", clientCurrentLocation: "",
   });
   const [editSaving, setEditSaving] = useState(false);
 
@@ -245,7 +239,7 @@ export default function BookingsPage() {
 
   const handleAddBooking = async () => {
     setAddError("");
-    const { clientName, clientPhone, clientCountryCode, clientBirthDate, clientBirthPlace, service, date, startTime } = addForm;
+    const { clientName, clientPhone, clientCountryCode, clientBirthDate, clientBirthPlace, clientCurrentLocation, service, date, startTime } = addForm;
     if (!clientName.trim())        { setAddError("Client name is required"); return; }
     if (clientPhone.length < 6)    { setAddError("Valid phone number is required"); return; }
     if (!clientBirthDate)          { setAddError("Client birth date is required"); return; }
@@ -265,9 +259,12 @@ export default function BookingsPage() {
 
       if (existing) {
         clientId = existing.id;
+        if (clientCurrentLocation.trim()) {
+          await supabase.from("clients").update({ current_location: clientCurrentLocation.trim() } as never).eq("id", existing.id);
+        }
       } else {
         const { data: newClient, error: cErr } = await supabase.from("clients")
-          .insert({ business_id: biz.id, name: clientName.trim(), phone: fullPhone, birth_date: clientBirthDate, birth_time: addForm.clientBirthTime || null, birth_place: clientBirthPlace.trim(), source: "web" as const } as never)
+          .insert({ business_id: biz.id, name: clientName.trim(), phone: fullPhone, birth_date: clientBirthDate, birth_time: addForm.clientBirthTime || null, birth_place: clientBirthPlace.trim(), current_location: clientCurrentLocation.trim() || null, source: "web" as const } as never)
           .select("id").single();
         if (cErr) { setAddError(cErr.message); setAddSaving(false); return; }
         clientId = newClient!.id;
@@ -338,6 +335,7 @@ export default function BookingsPage() {
       clientBirthDate:  b.clients?.birth_date || "",
       clientBirthTime:  b.clients?.birth_time || "",
       clientBirthPlace: b.clients?.birth_place || "",
+      clientCurrentLocation: b.clients?.current_location || "",
     });
   };
 
@@ -376,6 +374,7 @@ export default function BookingsPage() {
         birth_date:  editForm.clientBirthDate || null,
         birth_time:  editForm.clientBirthTime || null,
         birth_place: editForm.clientBirthPlace.trim() || null,
+        current_location: editForm.clientCurrentLocation.trim() || null,
       }).eq("id", b.clients.id);
     }
     // Move / retitle its calendar event (found by original name + date + time)
@@ -458,11 +457,13 @@ export default function BookingsPage() {
             </LabelRow>
             <LabelRow label="Phone *">
               <div className="flex gap-2">
-                <select className={`${selectCls} shrink-0`} style={{ colorScheme: "dark", width: "90px" }}
+                <input className={inputCls} style={{ width: "90px" }} placeholder="+977"
                   value={addForm.clientCountryCode}
-                  onChange={e => setAddForm(f => ({ ...f, clientCountryCode: e.target.value }))}>
-                  {COUNTRY_CODES.map(c => <option key={c.code} value={c.code}>{c.flag} {c.code}</option>)}
-                </select>
+                  onChange={e => {
+                    let v = e.target.value.replace(/[^\d+]/g, "");
+                    if (v && !v.startsWith("+")) v = "+" + v;
+                    setAddForm(f => ({ ...f, clientCountryCode: v.slice(0, 6) }));
+                  }} />
                 <input className={inputCls} type="tel" placeholder="Phone" inputMode="numeric"
                   value={addForm.clientPhone}
                   onChange={e => setAddForm(f => ({ ...f, clientPhone: e.target.value.replace(/\D/g, "").slice(0, 15) }))} />
@@ -491,6 +492,13 @@ export default function BookingsPage() {
                 value={addForm.clientBirthPlace}
                 onChange={e => setAddForm(f => ({ ...f, clientBirthPlace: e.target.value }))} />
             </LabelRow>
+            <div className="sm:col-span-2">
+              <LabelRow label="Current Location (City, Country)">
+                <input className={inputCls} placeholder="e.g. Oslo, Norway"
+                  value={addForm.clientCurrentLocation}
+                  onChange={e => setAddForm(f => ({ ...f, clientCurrentLocation: e.target.value }))} />
+              </LabelRow>
+            </div>
           </div>
 
           {/* Booking info */}
@@ -819,6 +827,10 @@ export default function BookingsPage() {
                             <input className={inputCls} placeholder="City, District"
                               value={editForm.clientBirthPlace} onChange={e => setEditForm(f => ({ ...f, clientBirthPlace: e.target.value }))} />
                           </LabelRow>
+                          <LabelRow label="Current Location">
+                            <input className={inputCls} placeholder="City, Country"
+                              value={editForm.clientCurrentLocation} onChange={e => setEditForm(f => ({ ...f, clientCurrentLocation: e.target.value }))} />
+                          </LabelRow>
                         </div>
 
                         {/* Session details */}
@@ -937,7 +949,7 @@ export default function BookingsPage() {
 
                         {/* Utility: WhatsApp */}
                         {b.clients?.phone && (
-                          <a href={`https://wa.me/${toWaNumber(b.clients.phone)}?text=${encodeURIComponent(bookingWhatsappMessage(b.clients.name, b.date, b.start_time, { whatsappNumber: settings.whatsapp_number, template: settings.wa_template, storageTz: biz.timezone, businessName: biz.name, birthDate: b.clients.birth_date, birthDateBs: b.clients.birth_date ? adToBs(b.clients.birth_date) : null, birthTime: b.clients.birth_time, birthPlace: b.clients.birth_place }))}`}
+                          <a href={`https://wa.me/${toWaNumber(b.clients.phone)}?text=${encodeURIComponent(bookingWhatsappMessage(b.clients.name, b.date, b.start_time, { whatsappNumber: settings.whatsapp_number, template: settings.wa_template, storageTz: biz.timezone, businessName: biz.name, birthDate: b.clients.birth_date, birthDateBs: b.clients.birth_date ? adToBs(b.clients.birth_date) : null, birthTime: b.clients.birth_time, birthPlace: b.clients.birth_place, clientLocation: b.clients.current_location }))}`}
                             target="_blank"
                             className="flex items-center gap-1.5 text-xs font-semibold text-[#22c55e] bg-green-500/10 border border-green-500/30 px-3 py-1.5 rounded-lg hover:bg-green-500/20 transition-all ml-auto">
                             <MessageCircle size={13} /> WhatsApp

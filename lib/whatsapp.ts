@@ -1,4 +1,5 @@
 import { tzToTz, TORONTO_TZ } from "@/lib/timezone";
+import { timezoneForLocation } from "@/lib/location-tz";
 
 // Fallbacks for the default (Moonlight) business when no settings are passed.
 const DEFAULT_WA = "+1 (437) 898-4606";
@@ -13,6 +14,8 @@ export interface WaOptions {
   birthDateBs?: string | null;    // DOB in BS
   birthTime?: string | null;
   birthPlace?: string | null;
+  clientLocation?: string | null; // client's current location ("City, Country") —
+                                   // drives which country's time the message quotes
 }
 
 const DAYS_NE = ["आइतबार", "सोमबार", "मंगलबार", "बुधबार", "बिहीबार", "शुक्रबार", "शनिबार"];
@@ -60,7 +63,12 @@ export function bookingWhatsappMessage(
 ): string {
   const firstName = (name || "").trim().split(/\s+/)[0] || "";
   const fromTz = opts.storageTz || TORONTO_TZ;
-  const { date, time } = tzToTz(storedDate, storedStartTime, fromTz, NEPAL_TZ);
+  // Show the appointment in the CLIENT's own local time when we know their
+  // country; otherwise fall back to Nepal time as before.
+  const loc = timezoneForLocation(opts.clientLocation);
+  const targetTz = loc?.tz || NEPAL_TZ;
+  const targetLabel = loc?.labelNe || "नेपाली";
+  const { date, time } = tzToTz(storedDate, storedStartTime, fromTz, targetTz);
   const [y, mo, d] = date.split("-").map(Number);
   const dayNe = DAYS_NE[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()];
   const dateEn = `${MONTHS_EN[mo - 1]} ${ordinal(d)}`;
@@ -86,5 +94,5 @@ export function bookingWhatsappMessage(
       .replaceAll("{number}", waNumber) + birthBlock;
   }
 
-  return `नमस्ते ${firstName} ज्यु , ${bizName} ✨🌟 मा विश्वास गर्नुभएकोमा तपाईंलाई धेरै-धेरै धन्यवाद। तपाईंको Appointment यही ${dateEn}, ${dayNe} (नेपाली समय अनुसार ${timeNe}) तय गरिएको छ। कृपया निर्धारित समयमा मलाई मेरो WhatsApp Number ${waNumber}  मा message गर्नुहोला🙏🏻तपाईंको धैर्यताको लागि धन्यवाद! 🙏🏻🌟 ${bizName} — guidance to your soul’s path🙏🏻${birthBlock}`;
+  return `नमस्ते ${firstName} ज्यु , ${bizName} ✨🌟 मा विश्वास गर्नुभएकोमा तपाईंलाई धेरै-धेरै धन्यवाद। तपाईंको Appointment यही ${dateEn}, ${dayNe} (${targetLabel} समय अनुसार ${timeNe}) तय गरिएको छ। कृपया निर्धारित समयमा मलाई मेरो WhatsApp Number ${waNumber}  मा message गर्नुहोला🙏🏻तपाईंको धैर्यताको लागि धन्यवाद! 🙏🏻🌟 ${bizName} — guidance to your soul’s path🙏🏻${birthBlock}`;
 }
