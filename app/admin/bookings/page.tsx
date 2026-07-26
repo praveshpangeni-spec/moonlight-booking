@@ -12,6 +12,7 @@ import BirthDatePicker from "@/components/BirthDatePicker";
 import { addToCalendar, markCalendarPaid, deleteCalendarEvent, updateCalendarEvent } from "@/lib/calendar";
 import { bookingWhatsappMessage } from "@/lib/whatsapp";
 import { adToBs } from "@/lib/nepali-date";
+import { CURRENCIES, formatMoney } from "@/lib/currency";
 
 type Status = "all" | "pending" | "confirmed" | "completed" | "cancelled";
 
@@ -107,7 +108,7 @@ export default function BookingsPage() {
 
   // Add booking form
   const [showAdd, setShowAdd] = useState(false);
-  const [addForm, setAddForm] = useState({ ...DEFAULT_ADD });
+  const [addForm, setAddForm] = useState({ ...DEFAULT_ADD, currency: biz.currency || "NPR" });
   const [addSaving, setAddSaving] = useState(false);
   const [addError, setAddError] = useState("");
   const [addAvailSlots, setAddAvailSlots] = useState<string[]>([]);
@@ -308,7 +309,7 @@ export default function BookingsPage() {
       });
 
       setShowAdd(false);
-      setAddForm({ ...DEFAULT_ADD });
+      setAddForm({ ...DEFAULT_ADD, currency: biz.currency || "NPR" });
       setBookTz(biz.timezone);
       load();
     } catch (e: any) {
@@ -401,10 +402,7 @@ export default function BookingsPage() {
     return `${h > 12 ? h - 12 : h === 0 ? 12 : h}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
   };
 
-  const fmtAmount = (b: Booking) =>
-    (b.currency || "NPR") === "USD"
-      ? `$${b.amount.toLocaleString()}`
-      : `NPR ${b.amount.toLocaleString()}`;
+  const fmtAmount = (b: Booking) => formatMoney(b.amount, b.currency);
 
   const filtered = bookings.filter(b =>
     !search ||
@@ -432,7 +430,7 @@ export default function BookingsPage() {
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-white">Bookings</h1>
         <button
-          onClick={() => { setShowAdd(p => !p); setAddError(""); setAddAvailSlots([]); setAddForm({ ...DEFAULT_ADD }); setBookTz(biz.timezone); }}
+          onClick={() => { setShowAdd(p => !p); setAddError(""); setAddAvailSlots([]); setAddForm({ ...DEFAULT_ADD, currency: biz.currency || "NPR" }); setBookTz(biz.timezone); }}
           className={`flex items-center gap-2 text-sm font-semibold px-4 py-2 rounded-xl border transition-all ${
             showAdd ? "border-purple-500 bg-purple-500/10 text-purple-300" : "border-[#1e2140] text-slate-300 hover:border-purple-500/40"
           }`}
@@ -521,8 +519,7 @@ export default function BookingsPage() {
                 <select className={`${selectCls} shrink-0`} style={{ colorScheme: "dark", width: "90px" }}
                   value={addForm.currency}
                   onChange={e => setAddForm(f => ({ ...f, currency: e.target.value }))}>
-                  <option value="NPR">NPR</option>
-                  <option value="USD">USD</option>
+                  {CURRENCIES.map(c => <option key={c.code} value={c.code}>{c.label}</option>)}
                 </select>
                 <input className={inputCls} type="text" inputMode="numeric" value={addForm.amount}
                   onChange={e => setAddForm(f => ({ ...f, amount: parseInt(e.target.value.replace(/\D/g, ""), 10) || 0 }))} />
@@ -853,8 +850,7 @@ export default function BookingsPage() {
                               <select className={`${selectCls} shrink-0`} style={{ colorScheme: "dark", width: "84px" }}
                                 value={editForm.currency}
                                 onChange={e => setEditForm(f => ({ ...f, currency: e.target.value }))}>
-                                <option value="NPR">NPR</option>
-                                <option value="USD">USD</option>
+                                {CURRENCIES.map(c => <option key={c.code} value={c.code}>{c.label}</option>)}
                               </select>
                               <input className={inputCls} type="text" inputMode="numeric"
                                 value={editForm.amount}

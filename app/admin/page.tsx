@@ -7,6 +7,7 @@ import { SERVICE_LABELS } from "@/lib/database.types";
 import { Clock, Wallet, RefreshCw, MessageCircle, CalendarDays } from "lucide-react";
 import { toWaNumber } from "@/lib/countries";
 import { bookingWhatsappMessage } from "@/lib/whatsapp";
+import { formatMoney } from "@/lib/currency";
 import { todayIn, fmt12 as tzFmt12, tzToTz, getTzAbbr } from "@/lib/timezone";
 import { useBusiness } from "@/lib/business";
 import { adToBs } from "@/lib/nepali-date";
@@ -115,9 +116,7 @@ export default function AdminDashboard() {
   }
 
   const amtDisplay = (b: Booking) =>
-    (b.currency || (b.payment_method === "paypal" ? "USD" : "NPR")) === "USD"
-      ? `$${b.amount.toLocaleString()}`
-      : `NPR ${b.amount.toLocaleString()}`;
+    formatMoney(b.amount, b.currency || (b.payment_method === "paypal" ? "USD" : "NPR"));
 
   return (
     <div className="p-6 max-w-4xl mx-auto">

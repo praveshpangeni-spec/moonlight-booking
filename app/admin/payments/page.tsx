@@ -6,6 +6,7 @@ import { format, startOfWeek, endOfWeek, startOfMonth, endOfMonth, subWeeks, sub
 import { SERVICE_LABELS } from "@/lib/database.types";
 import { Wallet, TrendingUp, Clock, CheckCircle, Search } from "lucide-react";
 import { useBusiness } from "@/lib/business";
+import { formatMoney } from "@/lib/currency";
 
 type Range = "this_week" | "last_week" | "this_month" | "last_month" | "all";
 
@@ -101,20 +102,20 @@ export default function PaymentsPage() {
     p.clients?.phone.includes(search)
   );
 
-  // Never mix currencies: separate NPR and USD totals
+  // Never mix currencies: separate NPR / USD / CAD totals
   const sumBy = (list: Payment[]) => list.reduce(
     (acc, p) => {
-      const cur = p.currency === "USD" ? "USD" : "NPR";
+      const cur = p.currency === "USD" ? "USD" : p.currency === "CAD" ? "CAD" : "NPR";
       acc[cur] += Number(p.amount) || 0;
       return acc;
     },
-    { NPR: 0, USD: 0 } as Record<"NPR" | "USD", number>,
+    { NPR: 0, USD: 0, CAD: 0 } as Record<"NPR" | "USD" | "CAD", number>,
   );
   const paidList   = filtered.filter(p => p.payment_status === "paid");
   const unpaidList = filtered.filter(p => p.payment_status === "unpaid");
   const collected  = sumBy(paidList);
   const pending    = sumBy(unpaidList);
-  const hasUsd     = collected.USD > 0 || pending.USD > 0;
+  const extraCurrencies = (["USD", "CAD"] as const).filter(c => collected[c] > 0 || pending[c] > 0);
   const paidCount = paidList.length;
   const unpaidCount = unpaidList.length;
 
@@ -142,19 +143,25 @@ export default function PaymentsPage() {
         <div className="cosmic-card p-4 border-l-2 border-l-green-500">
           <p className="text-slate-500 text-xs mb-1">Collected</p>
           <p className="text-green-400 text-xl font-bold">NPR {collected.NPR.toLocaleString()}</p>
-          {hasUsd && <p className="text-green-400 text-xl font-bold">USD ${collected.USD.toLocaleString()}</p>}
+          {extraCurrencies.map(c => (
+            <p key={c} className="text-green-400 text-xl font-bold">{formatMoney(collected[c], c)}</p>
+          ))}
           <p className="text-slate-600 text-xs mt-0.5">{paidCount} session{paidCount !== 1 ? "s" : ""}</p>
         </div>
         <div className="cosmic-card p-4 border-l-2 border-l-red-500">
           <p className="text-slate-500 text-xs mb-1">Pending</p>
           <p className="text-red-400 text-xl font-bold">NPR {pending.NPR.toLocaleString()}</p>
-          {hasUsd && <p className="text-red-400 text-xl font-bold">USD ${pending.USD.toLocaleString()}</p>}
+          {extraCurrencies.map(c => (
+            <p key={c} className="text-red-400 text-xl font-bold">{formatMoney(pending[c], c)}</p>
+          ))}
           <p className="text-slate-600 text-xs mt-0.5">{unpaidCount} session{unpaidCount !== 1 ? "s" : ""}</p>
         </div>
         <div className="cosmic-card p-4 border-l-2 border-l-amber-500">
           <p className="text-slate-500 text-xs mb-1">Total Expected</p>
           <p className="text-amber-400 text-xl font-bold">NPR {(collected.NPR + pending.NPR).toLocaleString()}</p>
-          {hasUsd && <p className="text-amber-400 text-xl font-bold">USD ${(collected.USD + pending.USD).toLocaleString()}</p>}
+          {extraCurrencies.map(c => (
+            <p key={c} className="text-amber-400 text-xl font-bold">{formatMoney(collected[c] + pending[c], c)}</p>
+          ))}
           <p className="text-slate-600 text-xs mt-0.5">{filtered.length} total</p>
         </div>
         <div className="cosmic-card p-4 border-l-2 border-l-purple-500">
@@ -210,7 +217,7 @@ export default function PaymentsPage() {
                 {/* Amount + action */}
                 <div className="flex items-center gap-3 shrink-0">
                   <div className="text-right">
-                    <p className="text-amber-400 font-bold text-sm">{p.currency === "USD" ? `$${p.amount.toLocaleString()}` : `NPR ${p.amount.toLocaleString()}`}</p>
+                    <p className="text-amber-400 font-bold text-sm">{formatMoney(p.amount, p.currency)}</p>
                     <span className={`text-xs font-medium ${isPaid ? "text-green-400" : "text-red-400"}`}>
                       {isPaid ? "paid" : "unpaid"}
                     </span>

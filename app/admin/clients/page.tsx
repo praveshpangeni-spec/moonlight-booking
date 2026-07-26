@@ -7,6 +7,7 @@ import { SERVICE_LABELS } from "@/lib/database.types";
 import { Search, ChevronDown, ChevronUp, Phone, MapPin, Calendar, MessageCircle, Trash2, Loader2 } from "lucide-react";
 import { toWaNumber } from "@/lib/countries";
 import { useBusiness } from "@/lib/business";
+import { formatMoney } from "@/lib/currency";
 
 interface Client {
   id: string;
@@ -25,6 +26,7 @@ interface Booking {
   status: string;
   payment_status: string;
   amount: number;
+  currency: string | null;
   service_type: string;
 }
 
@@ -60,7 +62,7 @@ export default function ClientsPage() {
     setLoadingBookings(clientId);
     const { data } = await supabase
       .from("bookings")
-      .select("id, date, start_time, duration_minutes, status, payment_status, amount, service_type")
+      .select("id, date, start_time, duration_minutes, status, payment_status, amount, currency, service_type")
       .eq("client_id", clientId)
       .order("date", { ascending: false });
     setBookingMap(prev => ({ ...prev, [clientId]: (data as Booking[]) || [] }));
@@ -133,9 +135,17 @@ export default function ClientsPage() {
           {filtered.map(c => {
             const isOpen = expanded === c.id;
             const sessionBookings = bookingMap[c.id] || [];
-            const totalSpent = sessionBookings
-              .filter(b => b.status !== "cancelled" && b.payment_status === "paid")
-              .reduce((sum, b) => sum + b.amount, 0);
+            // Never mix currencies: accumulate per-currency, then join for display
+            const spentByCurrency: Record<string, number> = {};
+            for (const b of sessionBookings) {
+              if (b.status !== "cancelled" && b.payment_status === "paid") {
+                const cur = (b.currency || "NPR").toUpperCase();
+                spentByCurrency[cur] = (spentByCurrency[cur] || 0) + (Number(b.amount) || 0);
+              }
+            }
+            const totalSpentDisplay = Object.entries(spentByCurrency)
+              .map(([cur, amt]) => formatMoney(amt, cur))
+              .join(" + ") || formatMoney(0, "NPR");
             const sessionCount = sessionBookings.filter(b => b.status !== "cancelled").length;
 
             return (
@@ -160,7 +170,7 @@ export default function ClientsPage() {
                   {/* Stats */}
                   <div className="text-right shrink-0">
                     <p className="text-amber-400 text-sm font-bold">
-                      {isOpen && bookingMap[c.id] ? `NPR ${totalSpent.toLocaleString()}` : ""}
+                      {isOpen && bookingMap[c.id] ? totalSpentDisplay : ""}
                     </p>
                     <p className="text-slate-600 text-xs">
                       {format(new Date(c.created_at), "MMM d, yyyy")}
@@ -203,7 +213,7 @@ export default function ClientsPage() {
                       </a>
                       {bookingMap[c.id] && (
                         <span className="text-slate-600 text-xs flex-1">
-                          {sessionCount} session{sessionCount !== 1 ? "s" : ""} · NPR {totalSpent.toLocaleString()} paid
+                          {sessionCount} session{sessionCount !== 1 ? "s" : ""} · {totalSpentDisplay} paid
                         </span>
                       )}
                       <button
@@ -238,7 +248,7 @@ export default function ClientsPage() {
                                   <p className="text-slate-600 text-xs">{service?.ne || b.service_type} · {b.duration_minutes}m</p>
                                 </div>
                                 <span className="text-amber-400 text-xs font-bold shrink-0">
-                                  NPR {b.amount.toLocaleString()}
+                                  {formatMoney(b.amount, b.currency)}
                                 </span>
                                 <span className={`text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${STATUS_COLOR[b.status]}`}>
                                   {b.status}
