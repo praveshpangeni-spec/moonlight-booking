@@ -4,17 +4,21 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { format } from "date-fns";
 import { SERVICE_LABELS } from "@/lib/database.types";
-import { Search, ChevronDown, ChevronUp, Phone, MapPin, Calendar, MessageCircle, Trash2, Loader2 } from "lucide-react";
+import { Search, ChevronDown, ChevronUp, Phone, MapPin, Calendar, MessageCircle, Trash2, Loader2, Clock, User } from "lucide-react";
 import { toWaNumber } from "@/lib/countries";
 import { useBusiness } from "@/lib/business";
 import { formatMoney } from "@/lib/currency";
+import { adToBs } from "@/lib/nepali-date";
 
 interface Client {
   id: string;
   name: string;
   phone: string;
   birth_date: string | null;
+  birth_time: string | null;
   birth_place: string | null;
+  gender: string | null;
+  current_location: string | null;
   created_at: string;
 }
 
@@ -182,7 +186,7 @@ export default function ClientsPage() {
 
                 {isOpen && (
                   <div className="px-4 pb-4 border-t border-[#1e2140] pt-3 space-y-4">
-                    {/* Client details */}
+                    {/* Client details — everything on file for this person */}
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div className="flex items-center gap-2 text-sm text-slate-400">
                         <Phone size={14} className="text-purple-400 shrink-0" />
@@ -191,13 +195,37 @@ export default function ClientsPage() {
                       {c.birth_date && (
                         <div className="flex items-center gap-2 text-sm text-slate-400">
                           <Calendar size={14} className="text-purple-400 shrink-0" />
-                          <span>{c.birth_date}</span>
+                          <span>{c.birth_date} AD</span>
+                        </div>
+                      )}
+                      {c.birth_date && adToBs(c.birth_date) && (
+                        <div className="flex items-center gap-2 text-sm text-slate-400">
+                          <Calendar size={14} className="text-amber-400 shrink-0" />
+                          <span>{adToBs(c.birth_date)}</span>
+                        </div>
+                      )}
+                      {c.birth_time && (
+                        <div className="flex items-center gap-2 text-sm text-slate-400">
+                          <Clock size={14} className="text-purple-400 shrink-0" />
+                          <span>{fmt12(c.birth_time)}</span>
                         </div>
                       )}
                       {c.birth_place && (
                         <div className="flex items-center gap-2 text-sm text-slate-400">
                           <MapPin size={14} className="text-purple-400 shrink-0" />
                           <span className="truncate">{c.birth_place}</span>
+                        </div>
+                      )}
+                      {c.current_location && (
+                        <div className="flex items-center gap-2 text-sm text-slate-400">
+                          <MapPin size={14} className="text-amber-400 shrink-0" />
+                          <span className="truncate">{c.current_location}</span>
+                        </div>
+                      )}
+                      {c.gender && (
+                        <div className="flex items-center gap-2 text-sm text-slate-400">
+                          <User size={14} className="text-purple-400 shrink-0" />
+                          <span className="capitalize">{c.gender}</span>
                         </div>
                       )}
                     </div>

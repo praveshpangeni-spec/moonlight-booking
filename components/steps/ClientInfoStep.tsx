@@ -1,9 +1,10 @@
 ﻿"use client";
 
 import { useState } from "react";
-import type { BookingData, Lang } from "@/lib/booking-types";
+import type { BookingData, FamilyMember, Lang } from "@/lib/booking-types";
 import BirthDatePicker from "@/components/BirthDatePicker";
 import { COUNTRIES } from "@/lib/countries";
+import { Plus, Trash2 } from "lucide-react";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -87,6 +88,85 @@ function TimePicker({ value, onChange }: { value: string; onChange: (val: string
   );
 }
 
+const EMPTY_MEMBER: FamilyMember = { name: "", birthDate: "", birthTime: "", birthPlace: "", gender: "" };
+
+function FamilyMemberCard({
+  member, index, lang, onChange, onRemove,
+}: {
+  member: FamilyMember;
+  index: number;
+  lang: Lang;
+  onChange: (m: FamilyMember) => void;
+  onRemove: () => void;
+}) {
+  const [birthDateLabel, setBirthDateLabel] = useState("");
+  const t = {
+    title:        lang === "en" ? `Family Member ${index + 1}` : `परिवारको सदस्य ${index + 1}`,
+    name:         lang === "en" ? "Full Name *"                : "पूरा नाम *",
+    namePh:       lang === "en" ? "Their name"                 : "नाम",
+    birthDate:    lang === "en" ? "Birth Date *"                : "जन्म मिति *",
+    birthTime:    lang === "en" ? "Birth Time (if known)"       : "जन्म समय (थाहा छ भने)",
+    birthPlace:   lang === "en" ? "Birth Place *"               : "जन्म स्थान *",
+    birthPlacePh: lang === "en" ? "City, District"               : "सहर, जिल्ला",
+    gender:       lang === "en" ? "Gender"                       : "लिङ्ग",
+    male:         lang === "en" ? "Male"                         : "पुरुष",
+    female:       lang === "en" ? "Female"                       : "महिला",
+    other:        lang === "en" ? "Other"                        : "अन्य",
+    remove:       lang === "en" ? "Remove"                       : "हटाउनुहोस्",
+  };
+
+  return (
+    <div className="border border-[#1e2140] rounded-xl p-4 space-y-3 bg-white/2">
+      <div className="flex items-center justify-between">
+        <p className="text-purple-300 text-sm font-semibold">{t.title}</p>
+        <button type="button" onClick={onRemove}
+          className="flex items-center gap-1 text-red-400 hover:text-red-300 text-xs transition-all">
+          <Trash2 size={13} /> {t.remove}
+        </button>
+      </div>
+
+      <Field label={t.name}>
+        <input className="input-cosmic" placeholder={t.namePh}
+          value={member.name} onChange={(e) => onChange({ ...member, name: e.target.value })} />
+      </Field>
+
+      <Field label={t.birthDate}>
+        <BirthDatePicker
+          value={member.birthDate}
+          lang={lang}
+          onChange={(adDate, label) => { onChange({ ...member, birthDate: adDate }); setBirthDateLabel(label); }}
+        />
+        {birthDateLabel && <p className="text-purple-300 text-xs mt-1">✓ {birthDateLabel}</p>}
+      </Field>
+
+      <Field label={t.birthTime}>
+        <TimePicker value={member.birthTime} onChange={(v) => onChange({ ...member, birthTime: v })} />
+      </Field>
+
+      <Field label={t.birthPlace}>
+        <input className="input-cosmic" placeholder={t.birthPlacePh}
+          value={member.birthPlace} onChange={(e) => onChange({ ...member, birthPlace: e.target.value })} />
+      </Field>
+
+      <Field label={t.gender}>
+        <div className="flex gap-2">
+          {[{ val: "male", label: t.male }, { val: "female", label: t.female }, { val: "other", label: t.other }].map(({ val, label }) => (
+            <button key={val} type="button" onClick={() => onChange({ ...member, gender: val })}
+              className={`flex-1 py-2 px-3 rounded-xl border text-sm transition-all ${
+                member.gender === val
+                  ? "border-purple-500 bg-purple-500/10 text-purple-300"
+                  : "border-[#1e2140] text-slate-400 hover:border-[#2e3160]"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </Field>
+    </div>
+  );
+}
+
 interface Props {
   booking: BookingData;
   update: (d: Partial<BookingData>) => void;
@@ -127,6 +207,7 @@ export default function ClientInfoStep({ booking, update, next, back, lang }: Pr
   // Country — separate dropdown; drives payment routing
   const [country, setCountry] = useState(booking.country || "Nepal");
   const [notes, setNotes] = useState(booking.notes);
+  const [familyMembers, setFamilyMembers] = useState<FamilyMember[]>(booking.familyMembers || []);
 
   const t = {
     title:        lang === "en" ? "Your Details"                              : "तपाईंको विवरण",
@@ -150,6 +231,9 @@ export default function ClientInfoStep({ booking, update, next, back, lang }: Pr
     other:        lang === "en" ? "Other"                                     : "अन्य",
     notes:        lang === "en" ? "Any specific questions? (optional)"        : "कुनै विशेष प्रश्न? (वैकल्पिक)",
     notesPh:      lang === "en" ? "Tell us what you'd like to focus on..."    : "के बारेमा जान्न चाहनुहुन्छ...",
+    addFamily:    lang === "en" ? "Add a Family Member"                       : "परिवारको सदस्य थप्नुहोस्",
+    familyHint:   lang === "en" ? "Booking for the whole family? Add each person below."
+                                : "परिवार सबैको लागि बुकिङ गर्दै हुनुहुन्छ? तल हरेक सदस्य थप्नुहोस्।",
     back:         lang === "en" ? "Back"                                      : "पछाडि",
     continue:     lang === "en" ? "Continue to Payment"                       : "भुक्तानीतर्फ",
   };
@@ -168,6 +252,13 @@ export default function ClientInfoStep({ booking, update, next, back, lang }: Pr
       return lang === "en" ? "Enter your birth place" : "जन्म स्थान लेख्नुहोस्";
     if (!city.trim())
       return lang === "en" ? "Enter your current city" : "हालको सहर लेख्नुहोस्";
+    for (let i = 0; i < familyMembers.length; i++) {
+      const m = familyMembers[i];
+      const who = lang === "en" ? `Family member ${i + 1}` : `परिवारको सदस्य ${i + 1}`;
+      if (!m.name.trim()) return lang === "en" ? `${who}: enter a name` : `${who}: नाम लेख्नुहोस्`;
+      if (!m.birthDate) return lang === "en" ? `${who}: select a birth date` : `${who}: जन्म मिति छान्नुहोस्`;
+      if (!m.birthPlace.trim()) return lang === "en" ? `${who}: enter a birth place` : `${who}: जन्म स्थान लेख्नुहोस्`;
+    }
     return null;
   };
 
@@ -197,9 +288,16 @@ export default function ClientInfoStep({ booking, update, next, back, lang }: Pr
       currentLocation: `${city.trim()}, ${country}`,
       country,
       notes,
+      familyMembers,
     });
     next();
   };
+
+  const addFamilyMember = () => setFamilyMembers((prev) => [...prev, { ...EMPTY_MEMBER }]);
+  const updateFamilyMember = (i: number, m: FamilyMember) =>
+    setFamilyMembers((prev) => prev.map((existing, idx) => (idx === i ? m : existing)));
+  const removeFamilyMember = (i: number) =>
+    setFamilyMembers((prev) => prev.filter((_, idx) => idx !== i));
 
   const digits = phone.replace(/\D/g, "");
 
@@ -318,6 +416,32 @@ export default function ClientInfoStep({ booking, update, next, back, lang }: Pr
             onChange={(e) => setNotes(e.target.value)}
           />
         </Field>
+
+        {/* Family members — same session, own birth details. "Add" stays last. */}
+        {familyMembers.length > 0 && (
+          <div className="space-y-3 pt-2 border-t border-[#1e2140]">
+            {familyMembers.map((m, i) => (
+              <FamilyMemberCard
+                key={i}
+                member={m}
+                index={i}
+                lang={lang}
+                onChange={(updated) => updateFamilyMember(i, updated)}
+                onRemove={() => removeFamilyMember(i)}
+              />
+            ))}
+          </div>
+        )}
+
+        <div>
+          {familyMembers.length === 0 && (
+            <p className="text-slate-500 text-xs mb-2">{t.familyHint}</p>
+          )}
+          <button type="button" onClick={addFamilyMember}
+            className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl border border-dashed border-[#2e3160] text-purple-300 text-sm font-medium hover:border-purple-500/50 hover:bg-purple-500/5 transition-all">
+            <Plus size={15} /> {t.addFamily}
+          </button>
+        </div>
       </div>
 
       <div className="flex gap-3 mt-6">

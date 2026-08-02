@@ -40,6 +40,7 @@ export default function SuccessScreen({ booking, lang }: Props) {
       ? "Once your payment is confirmed, we will reach out to you on WhatsApp."
       : "तपाईंको भुक्तानी पुष्टि भएपछि हामी तपाईंलाई WhatsApp मा सम्पर्क गर्नेछौं।",
     details: lang === "en" ? "Your Booking Details" : "तपाईंको बुकिङ विवरण",
+    familyMembers: lang === "en" ? "Also Booked" : "अरू बुक गरिएको",
     service: lang === "en" ? "Service" : "सेवा",
     date: lang === "en" ? "Date" : "मिति",
     time: lang === "en" ? "Time" : "समय",
@@ -82,6 +83,14 @@ export default function SuccessScreen({ booking, lang }: Props) {
                 <span className="text-slate-200 font-medium">{value}</span>
               </div>
             ))}
+            {booking.familyMembers && booking.familyMembers.length > 0 && (
+              <div className="flex justify-between text-sm">
+                <span className="text-slate-500">{t.familyMembers}</span>
+                <span className="text-slate-200 font-medium text-right">
+                  {booking.familyMembers.map((m) => m.name).join(", ")}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 

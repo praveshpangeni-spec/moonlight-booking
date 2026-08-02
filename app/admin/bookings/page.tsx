@@ -254,22 +254,14 @@ export default function BookingsPage() {
     try {
       const fullPhone = `${clientCountryCode}${clientPhone.replace(/\D/g, "")}`;
 
-      // Find or create client
-      let clientId: string;
-      const { data: existing } = await supabase.from("clients").select("id").eq("phone", fullPhone).maybeSingle();
-
-      if (existing) {
-        clientId = existing.id;
-        if (clientCurrentLocation.trim()) {
-          await supabase.from("clients").update({ current_location: clientCurrentLocation.trim() } as never).eq("id", existing.id);
-        }
-      } else {
-        const { data: newClient, error: cErr } = await supabase.from("clients")
-          .insert({ business_id: biz.id, name: clientName.trim(), phone: fullPhone, birth_date: clientBirthDate, birth_time: addForm.clientBirthTime || null, birth_place: clientBirthPlace.trim(), current_location: clientCurrentLocation.trim() || null, source: "web" as const } as never)
-          .select("id").single();
-        if (cErr) { setAddError(cErr.message); setAddSaving(false); return; }
-        clientId = newClient!.id;
-      }
+      // A phone number never identifies a single person — always create a fresh
+      // client record (never look up/merge by phone), so the same number can
+      // cover multiple family members across separate bookings.
+      const { data: newClient, error: cErr } = await supabase.from("clients")
+        .insert({ business_id: biz.id, name: clientName.trim(), phone: fullPhone, birth_date: clientBirthDate, birth_time: addForm.clientBirthTime || null, birth_place: clientBirthPlace.trim(), current_location: clientCurrentLocation.trim() || null, source: "web" as const } as never)
+        .select("id").single();
+      if (cErr) { setAddError(cErr.message); setAddSaving(false); return; }
+      const clientId: string = newClient!.id;
 
       // Convert the entered local (bookTz) date+time into business storage time
       const tor = tzToTz(addForm.date, addForm.startTime, bookTz, biz.timezone);

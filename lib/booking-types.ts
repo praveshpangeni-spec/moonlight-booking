@@ -5,6 +5,17 @@ import type { ServiceType } from "@/lib/database.types";
 
 export type Lang = "en" | "ne";
 
+// A family member added alongside the primary booker — same session/slot,
+// their own birth details, own client + booking record. Shares the primary's
+// phone/location (a phone number is never treated as identifying one person).
+export interface FamilyMember {
+  name: string;
+  birthDate: string;
+  birthTime: string;
+  birthPlace: string;
+  gender: string;
+}
+
 export interface BookingData {
   service: ServiceType | null;
   date: Date | null;
@@ -23,6 +34,7 @@ export interface BookingData {
   currentLocation: string;
   country: string;
   notes: string;
+  familyMembers: FamilyMember[];
 }
 
 export const INITIAL_BOOKING: BookingData = {
@@ -43,4 +55,5 @@ export const INITIAL_BOOKING: BookingData = {
   currentLocation: "",
   country: "Nepal",
   notes: "",
+  familyMembers: [],
 };

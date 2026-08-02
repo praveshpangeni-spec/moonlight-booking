@@ -50,12 +50,17 @@ export default function PaymentStep({ booking, back, lang, onSuccess }: Props) {
   const displayTime = booking.localStartTime ?? booking.startTime ?? "";
   const tzAbbr      = booking.userTz ? getTzAbbr(booking.userTz) : "ET";
 
-  // Amount shown / stored — depends on method and Nepal vs international
+  // Family members booked alongside the primary — each pays the same per-person rate
+  const headcount = 1 + (booking.familyMembers?.length || 0);
+
+  // Amount shown / stored — depends on method and Nepal vs international (per person)
   const nprAmount = isNepal ? nprNepal : nprIntl;
+  const perPersonAmount = payMethod === "paypal" ? usdAmount : nprAmount;
+  const totalAmount = perPersonAmount * headcount;
   const displayAmount = payMethod === "paypal"
-    ? `$${usdAmount} USD`
-    : `NPR ${nprAmount.toLocaleString()}`;
-  const storeAmount = payMethod === "paypal" ? usdAmount : nprAmount;
+    ? `$${totalAmount.toLocaleString()} USD`
+    : `NPR ${totalAmount.toLocaleString()}`;
+  const storeAmount = perPersonAmount; // stored per-booking (one row per person)
 
   const t = {
     summary:        lang === "en" ? "Booking Summary"           : "बुकिङ सारांश",
@@ -75,11 +80,11 @@ export default function PaymentStep({ booking, back, lang, onSuccess }: Props) {
     confirmTitle:   lang === "en" ? "Confirm Payment"           : "भुक्तानी पुष्टि गर्नुहोस्",
     confirmMsg:     lang === "en"
       ? payMethod === "paypal"
-          ? `Have you sent $${usdAmount} to PayPal (${paypalLink})?`
-          : `Have you sent NPR ${nprAmount.toLocaleString()} to eSewa ${esewaNumber}?`
+          ? `Have you sent $${totalAmount.toLocaleString()} to PayPal (${paypalLink})?`
+          : `Have you sent NPR ${totalAmount.toLocaleString()} to eSewa ${esewaNumber}?`
       : payMethod === "paypal"
-          ? `के तपाईंले PayPal मार्फत $${usdAmount} पठाउनुभयो?`
-          : `के तपाईंले eSewa ${esewaNumber} मा NPR ${nprAmount.toLocaleString()} पठाउनुभयो?`,
+          ? `के तपाईंले PayPal मार्फत $${totalAmount.toLocaleString()} पठाउनुभयो?`
+          : `के तपाईंले eSewa ${esewaNumber} मा NPR ${totalAmount.toLocaleString()} पठाउनुभयो?`,
     yes:            lang === "en" ? "Yes, I've Paid"            : "हो, मैले तिरें",
     no:             lang === "en" ? "No, Go Back"               : "होइन, फर्कनुस्",
   };
@@ -103,66 +108,62 @@ export default function PaymentStep({ booking, back, lang, onSuccess }: Props) {
     const tempId = crypto.randomUUID();
     onSuccess(tempId);
 
+    // Primary booker + each family member — same slot, own client + booking + calendar event.
+    // A phone number never identifies a single person: every person gets their own client
+    // row (no lookup/merge by phone), so a family can share one number freely.
+    const people = [
+      { name: booking.name, birthDate: booking.birthDate, birthTime: booking.birthTime, birthPlace: booking.birthPlace, gender: booking.gender },
+      ...(booking.familyMembers || []),
+    ];
+
     try {
-      const clientPayload = {
-        name:             booking.name.trim(),
-        phone:            booking.phone.trim(),
-        birth_date:       booking.birthDate,
-        birth_time:       booking.birthTime?.trim() || null,
-        birth_place:      booking.birthPlace.trim(),
-        gender:           booking.gender?.trim() || null,
-        current_location: booking.currentLocation?.trim() || null,
-        source:           "web" as const,
-        business_id:      biz.id,
-      };
-
-      // Anon users cannot SELECT clients (RLS), so avoid INSERT..RETURNING:
-      // generate the id locally; on duplicate phone resolve via a narrow RPC.
-      let clientId: string = crypto.randomUUID();
-      const { error: insertError } = await supabase
-        .from("clients").insert({ id: clientId, ...clientPayload } as never);
-
-      if (insertError) {
-        if (insertError.code === "23505") {
-          const { data: existingId, error: rpcError } = await supabase
-            .rpc("get_client_id_by_phone", { p_phone: clientPayload.phone, p_business: biz.id });
-          if (rpcError || !existingId) throw new Error("Could not find client: " + rpcError?.message);
-          clientId = existingId as string;
-        } else {
-          throw new Error(insertError.message);
-        }
-      }
-
       const dateStr = booking.dbDate ?? format(booking.date!, "yyyy-MM-dd");
-      const { error: bkError } = await supabase.from("bookings").insert({
-        business_id:      biz.id,
-        client_id:        clientId,
-        service_type:     booking.service!,
-        date:             dateStr,
-        start_time:       booking.startTime!,
-        duration_minutes: booking.durationMinutes,
-        status:           "pending" as const,
-        amount:           storeAmount,
-        currency:         payMethod === "paypal" ? "USD" : "NPR",
-        payment_status:   "unpaid" as const,
-        payment_method:   payMethod,
-        source:           "web" as const,
-        client_notes:     booking.notes?.trim() || null,
-      });
 
-      if (bkError) throw new Error(bkError.message);
+      for (const person of people) {
+        const clientId = crypto.randomUUID();
+        const { error: insertError } = await supabase.from("clients").insert({
+          id:               clientId,
+          business_id:      biz.id,
+          name:             person.name.trim(),
+          phone:            booking.phone.trim(),
+          birth_date:       person.birthDate,
+          birth_time:       person.birthTime?.trim() || null,
+          birth_place:      person.birthPlace.trim(),
+          gender:           person.gender?.trim() || null,
+          current_location: booking.currentLocation?.trim() || null,
+          source:           "web" as const,
+        } as never);
+        if (insertError) throw new Error(insertError.message);
 
-      // Block the owner's Google Calendar (fire-and-forget)
-      addToCalendar({
-        name: booking.name.trim(),
-        date: dateStr,
-        startTime: booking.startTime!,
-        durationMinutes: booking.durationMinutes,
-        service: serviceInfo ? serviceInfo.en : undefined,
-        notes: booking.notes?.trim() || undefined,
-        paymentStatus: "unpaid",
-        businessId: biz.id,
-      });
+        const { error: bkError } = await supabase.from("bookings").insert({
+          business_id:      biz.id,
+          client_id:        clientId,
+          service_type:     booking.service!,
+          date:             dateStr,
+          start_time:       booking.startTime!,
+          duration_minutes: booking.durationMinutes,
+          status:           "pending" as const,
+          amount:           storeAmount,
+          currency:         payMethod === "paypal" ? "USD" : "NPR",
+          payment_status:   "unpaid" as const,
+          payment_method:   payMethod,
+          source:           "web" as const,
+          client_notes:     booking.notes?.trim() || null,
+        });
+        if (bkError) throw new Error(bkError.message);
+
+        // Block the owner's Google Calendar (fire-and-forget, one event per person)
+        addToCalendar({
+          name: person.name.trim(),
+          date: dateStr,
+          startTime: booking.startTime!,
+          durationMinutes: booking.durationMinutes,
+          service: serviceInfo ? serviceInfo.en : undefined,
+          notes: booking.notes?.trim() || undefined,
+          paymentStatus: "unpaid",
+          businessId: biz.id,
+        });
+      }
     } catch (err: any) {
       console.error("Background save error:", err);
     }
@@ -189,9 +190,20 @@ export default function PaymentStep({ booking, back, lang, onSuccess }: Props) {
               </div>
             ))}
           </div>
+          {headcount > 1 && (
+            <div className="flex justify-between text-sm mt-1">
+              <span className="text-slate-500">{lang === "en" ? "People" : "व्यक्ति"}</span>
+              <span className="text-slate-200">{headcount}</span>
+            </div>
+          )}
           <div className="mt-4 bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-3 text-center">
             <p className="text-slate-400 text-xs mb-1">{t.amountLabel}</p>
             <p className="text-amber-400 font-bold text-3xl">{displayAmount}</p>
+            {headcount > 1 && (
+              <p className="text-slate-500 text-xs mt-1">
+                {headcount} × {payMethod === "paypal" ? `$${perPersonAmount}` : `NPR ${perPersonAmount.toLocaleString()}`}
+              </p>
+            )}
           </div>
         </div>
 
