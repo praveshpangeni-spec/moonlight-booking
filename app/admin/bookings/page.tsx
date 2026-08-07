@@ -13,6 +13,7 @@ import { addToCalendar, markCalendarPaid, deleteCalendarEvent, updateCalendarEve
 import { bookingWhatsappMessage } from "@/lib/whatsapp";
 import { adToBs } from "@/lib/nepali-date";
 import { CURRENCIES, formatMoney } from "@/lib/currency";
+import type { FamilyMember } from "@/lib/booking-types";
 
 type Status = "all" | "pending" | "confirmed" | "completed" | "cancelled";
 
@@ -57,10 +58,13 @@ const PAYMENT_METHODS = [
   { value: "bank_transfer", label: "Bank Transfer" },
 ];
 
+const EMPTY_FAMILY_MEMBER: FamilyMember = { name: "", birthDate: "", birthTime: "", birthPlace: "", gender: "" };
+
 const DEFAULT_ADD = {
   clientName: "", clientPhone: "", clientCountryCode: "+977",
   clientBirthDate: "", clientBirthDateLabel: "", clientBirthTime: "", clientBirthPlace: "",
   clientCurrentLocation: "",
+  familyMembers: [] as FamilyMember[],
   service: "birth_chart" as ServiceType,
   date: format(new Date(), "yyyy-MM-dd"),
   slotMode: "auto" as "auto" | "custom",  // "auto" = pick from availability, "custom" = manual time+duration
@@ -249,19 +253,16 @@ export default function BookingsPage() {
     if (addForm.slotMode === "custom" && (!addForm.duration || addForm.duration < 5)) {
       setAddError("Enter a valid duration (minutes)"); return;
     }
+    for (let i = 0; i < addForm.familyMembers.length; i++) {
+      const m = addForm.familyMembers[i];
+      if (!m.name.trim())        { setAddError(`Family member ${i + 1}: name is required`); return; }
+      if (!m.birthDate)          { setAddError(`Family member ${i + 1}: birth date is required`); return; }
+      if (!m.birthPlace.trim())  { setAddError(`Family member ${i + 1}: birth place is required`); return; }
+    }
 
     setAddSaving(true);
     try {
       const fullPhone = `${clientCountryCode}${clientPhone.replace(/\D/g, "")}`;
-
-      // A phone number never identifies a single person — always create a fresh
-      // client record (never look up/merge by phone), so the same number can
-      // cover multiple family members across separate bookings.
-      const { data: newClient, error: cErr } = await supabase.from("clients")
-        .insert({ business_id: biz.id, name: clientName.trim(), phone: fullPhone, birth_date: clientBirthDate, birth_time: addForm.clientBirthTime || null, birth_place: clientBirthPlace.trim(), current_location: clientCurrentLocation.trim() || null, source: "web" as const } as never)
-        .select("id").single();
-      if (cErr) { setAddError(cErr.message); setAddSaving(false); return; }
-      const clientId: string = newClient!.id;
 
       // Convert the entered local (bookTz) date+time into business storage time
       const tor = tzToTz(addForm.date, addForm.startTime, bookTz, biz.timezone);
@@ -269,36 +270,60 @@ export default function BookingsPage() {
         ? (addForm.duration || svcDuration(addForm.service))
         : svcDuration(addForm.service);
 
-      // Create booking
-      const { error: bErr } = await supabase.from("bookings").insert({
-        business_id: biz.id,
-        client_id: clientId,
-        service_type: addForm.service,
-        date: tor.date,
-        start_time: tor.time,
-        duration_minutes: durationMinutes,
-        status: addForm.status as any,
-        amount: addForm.amount,
-        currency: addForm.currency,
-        payment_status: addForm.paymentStatus as any,
-        payment_method: addForm.paymentMethod as any,
-        source: "web" as const,
-        admin_notes: addForm.notes.trim() || null,
-      });
+      // Primary booker + each family member — same slot, own client + booking
+      // + calendar event. A phone number never identifies a single person, so
+      // every person always gets a fresh client record (no lookup/merge by phone).
+      const people = [
+        { name: clientName, birthDate: clientBirthDate, birthTime: addForm.clientBirthTime, birthPlace: clientBirthPlace, gender: "" },
+        ...addForm.familyMembers,
+      ];
 
-      if (bErr) { setAddError(bErr.message); setAddSaving(false); return; }
+      for (const person of people) {
+        const { data: newClient, error: cErr } = await supabase.from("clients")
+          .insert({
+            business_id: biz.id,
+            name: person.name.trim(),
+            phone: fullPhone,
+            birth_date: person.birthDate,
+            birth_time: person.birthTime?.trim() || null,
+            birth_place: person.birthPlace.trim(),
+            gender: person.gender?.trim() || null,
+            current_location: clientCurrentLocation.trim() || null,
+            source: "web" as const,
+          } as never)
+          .select("id").single();
+        if (cErr) { setAddError(cErr.message); setAddSaving(false); return; }
+        const clientId: string = newClient!.id;
 
-      // Block the owner's Google Calendar (fire-and-forget)
-      addToCalendar({
-        name: clientName.trim(),
-        date: tor.date,
-        startTime: tor.time,
-        durationMinutes,
-        service: svcNameEn(addForm.service),
-        notes: addForm.notes.trim() || undefined,
-        paymentStatus: addForm.paymentStatus,
-        businessId: biz.id,
-      });
+        const { error: bErr } = await supabase.from("bookings").insert({
+          business_id: biz.id,
+          client_id: clientId,
+          service_type: addForm.service,
+          date: tor.date,
+          start_time: tor.time,
+          duration_minutes: durationMinutes,
+          status: addForm.status as any,
+          amount: addForm.amount,
+          currency: addForm.currency,
+          payment_status: addForm.paymentStatus as any,
+          payment_method: addForm.paymentMethod as any,
+          source: "web" as const,
+          admin_notes: addForm.notes.trim() || null,
+        });
+        if (bErr) { setAddError(bErr.message); setAddSaving(false); return; }
+
+        // Block the owner's Google Calendar (fire-and-forget, one event per person)
+        addToCalendar({
+          name: person.name.trim(),
+          date: tor.date,
+          startTime: tor.time,
+          durationMinutes,
+          service: svcNameEn(addForm.service),
+          notes: addForm.notes.trim() || undefined,
+          paymentStatus: addForm.paymentStatus,
+          businessId: biz.id,
+        });
+      }
 
       setShowAdd(false);
       setAddForm({ ...DEFAULT_ADD, currency: biz.currency || "NPR" });
@@ -309,6 +334,13 @@ export default function BookingsPage() {
     }
     setAddSaving(false);
   };
+
+  const addFamilyMember = () =>
+    setAddForm(f => ({ ...f, familyMembers: [...f.familyMembers, { ...EMPTY_FAMILY_MEMBER }] }));
+  const updateFamilyMember = (i: number, m: FamilyMember) =>
+    setAddForm(f => ({ ...f, familyMembers: f.familyMembers.map((existing, idx) => (idx === i ? m : existing)) }));
+  const removeFamilyMember = (i: number) =>
+    setAddForm(f => ({ ...f, familyMembers: f.familyMembers.filter((_, idx) => idx !== i) }));
 
   // ── Edit booking ───────────────────────────────────────────────────
   const startEdit = (b: Booking) => {
@@ -490,6 +522,65 @@ export default function BookingsPage() {
               </LabelRow>
             </div>
           </div>
+
+          {/* Family members — same slot, own birth details. Booked with the primary
+              client above; the "Add" button always stays last in this section. */}
+          {addForm.familyMembers.length > 0 && (
+            <div className="space-y-3 mb-3">
+              {addForm.familyMembers.map((m, i) => (
+                <div key={i} className="border border-[#1e2140] rounded-xl p-3 space-y-2 bg-white/2">
+                  <div className="flex items-center justify-between">
+                    <p className="text-purple-300 text-xs font-semibold">Family Member {i + 1}</p>
+                    <button type="button" onClick={() => removeFamilyMember(i)}
+                      className="flex items-center gap-1 text-red-400 hover:text-red-300 text-xs transition-all">
+                      <Trash2 size={12} /> Remove
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <LabelRow label="Name *">
+                      <input className={inputCls} placeholder="Full name"
+                        value={m.name} onChange={e => updateFamilyMember(i, { ...m, name: e.target.value })} />
+                    </LabelRow>
+                    <LabelRow label="Birth Time (if known)">
+                      <input className={inputCls} type="time" style={{ colorScheme: "dark" }}
+                        value={m.birthTime} onChange={e => updateFamilyMember(i, { ...m, birthTime: e.target.value })} />
+                    </LabelRow>
+                    <div className="sm:col-span-2">
+                      <LabelRow label="Birth Date * (Nepali BS / English AD)">
+                        <BirthDatePicker
+                          value={m.birthDate}
+                          lang="en"
+                          onChange={(adDate) => updateFamilyMember(i, { ...m, birthDate: adDate })}
+                        />
+                      </LabelRow>
+                    </div>
+                    <LabelRow label="Birth Place *">
+                      <input className={inputCls} placeholder="City, District"
+                        value={m.birthPlace} onChange={e => updateFamilyMember(i, { ...m, birthPlace: e.target.value })} />
+                    </LabelRow>
+                    <LabelRow label="Gender">
+                      <div className="flex gap-2">
+                        {[{ val: "male", label: "Male" }, { val: "female", label: "Female" }, { val: "other", label: "Other" }].map(({ val, label }) => (
+                          <button key={val} type="button" onClick={() => updateFamilyMember(i, { ...m, gender: val })}
+                            className={`flex-1 py-1.5 px-2 rounded-lg border text-xs transition-all ${
+                              m.gender === val
+                                ? "border-purple-500 bg-purple-500/10 text-purple-300"
+                                : "border-[#1e2140] text-slate-400 hover:border-[#2e3160]"
+                            }`}>
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </LabelRow>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          <button type="button" onClick={addFamilyMember}
+            className="flex items-center justify-center gap-2 w-full py-2 mb-4 rounded-xl border border-dashed border-[#2e3160] text-purple-300 text-xs font-medium hover:border-purple-500/50 hover:bg-purple-500/5 transition-all">
+            <Plus size={14} /> Add a Family Member
+          </button>
 
           {/* Booking info */}
           <p className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-3">Session</p>
