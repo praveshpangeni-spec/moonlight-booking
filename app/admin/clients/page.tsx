@@ -4,11 +4,13 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { format } from "date-fns";
 import { SERVICE_LABELS } from "@/lib/database.types";
-import { Search, ChevronDown, ChevronUp, Phone, MapPin, Calendar, MessageCircle, Trash2, Loader2, Clock, User } from "lucide-react";
+import { Search, ChevronDown, ChevronUp, Phone, MapPin, Calendar, MessageCircle, Trash2, Loader2, Clock, User, CalendarPlus, X } from "lucide-react";
 import { toWaNumber } from "@/lib/countries";
-import { useBusiness } from "@/lib/business";
-import { formatMoney } from "@/lib/currency";
+import { useBusiness, type Business, type Service } from "@/lib/business";
+import { formatMoney, CURRENCIES } from "@/lib/currency";
 import { adToBs } from "@/lib/nepali-date";
+import { getTzAbbr, todayIn } from "@/lib/timezone";
+import { addToCalendar } from "@/lib/calendar";
 
 interface Client {
   id: string;
@@ -39,7 +41,7 @@ interface ClientWithBookings extends Client {
 }
 
 export default function ClientsPage() {
-  const { biz } = useBusiness();
+  const { biz, services } = useBusiness();
   const [clients, setClients] = useState<ClientWithBookings[]>([]);
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -47,6 +49,7 @@ export default function ClientsPage() {
   const [loading, setLoading] = useState(true);
   const [loadingBookings, setLoadingBookings] = useState<string | null>(null);
   const [deletingClient, setDeletingClient] = useState<string | null>(null);
+  const [followUp, setFollowUp] = useState<Client | null>(null); // client to schedule a follow-up for
 
   const load = async () => {
     setLoading(true);
@@ -106,24 +109,24 @@ export default function ClientsPage() {
   );
 
   const STATUS_COLOR: Record<string, string> = {
-    pending: "bg-amber-500/20 text-amber-400",
-    confirmed: "bg-green-500/20 text-green-400",
-    completed: "bg-slate-500/20 text-slate-400",
-    cancelled: "bg-red-500/20 text-red-400",
+    pending: "bg-amber-500/20 text-amber-600",
+    confirmed: "bg-green-500/20 text-green-700",
+    completed: "bg-slate-500/20 text-slate-600",
+    cancelled: "bg-red-500/20 text-red-600",
   };
 
   return (
     <div className="p-6 max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-white">Clients</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Clients</h1>
         <span className="text-slate-500 text-sm">{clients.length} total</span>
       </div>
 
       {/* Search */}
-      <div className="flex items-center gap-2 bg-[#0d0f1f] border border-[#1e2140] rounded-xl px-4 py-2.5 mb-5">
+      <div className="flex items-center gap-2 bg-[#ffffff] border border-[#e4e7f2] rounded-xl px-4 py-2.5 mb-5">
         <Search size={16} className="text-slate-500" />
         <input
-          className="bg-transparent flex-1 text-slate-200 text-sm outline-none placeholder:text-slate-600"
+          className="bg-transparent flex-1 text-slate-800 text-sm outline-none placeholder:text-slate-500"
           placeholder="Search by name or phone..."
           value={search}
           onChange={e => setSearch(e.target.value)}
@@ -155,28 +158,28 @@ export default function ClientsPage() {
             return (
               <div key={c.id} className="cosmic-card overflow-hidden">
                 <button
-                  className="w-full p-4 text-left flex items-center gap-4 hover:bg-white/2 transition-all"
+                  className="w-full p-4 text-left flex items-center gap-4 hover:bg-slate-50 transition-all"
                   onClick={() => toggle(c.id)}
                 >
                   {/* Avatar */}
                   <div className="w-10 h-10 rounded-full bg-purple-600/30 border border-purple-500/40 flex items-center justify-center shrink-0">
-                    <span className="text-purple-300 font-bold text-sm">
+                    <span className="text-purple-700 font-bold text-sm">
                       {c.name.charAt(0).toUpperCase()}
                     </span>
                   </div>
 
                   {/* Name + phone */}
                   <div className="flex-1 min-w-0">
-                    <p className="text-white font-semibold truncate">{c.name}</p>
+                    <p className="text-slate-900 font-semibold truncate">{c.name}</p>
                     <p className="text-slate-500 text-xs">{c.phone}</p>
                   </div>
 
                   {/* Stats */}
                   <div className="text-right shrink-0">
-                    <p className="text-amber-400 text-sm font-bold">
+                    <p className="text-amber-600 text-sm font-bold">
                       {isOpen && bookingMap[c.id] ? totalSpentDisplay : ""}
                     </p>
-                    <p className="text-slate-600 text-xs">
+                    <p className="text-slate-500 text-xs">
                       {format(new Date(c.created_at), "MMM d, yyyy")}
                     </p>
                   </div>
@@ -185,53 +188,59 @@ export default function ClientsPage() {
                 </button>
 
                 {isOpen && (
-                  <div className="px-4 pb-4 border-t border-[#1e2140] pt-3 space-y-4">
+                  <div className="px-4 pb-4 border-t border-[#e4e7f2] pt-3 space-y-4">
                     {/* Client details — everything on file for this person */}
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div className="flex items-center gap-2 text-sm text-slate-400">
-                        <Phone size={14} className="text-purple-400 shrink-0" />
+                      <div className="flex items-center gap-2 text-sm text-slate-600">
+                        <Phone size={14} className="text-purple-700 shrink-0" />
                         <span>{c.phone}</span>
                       </div>
                       {c.birth_date && (
-                        <div className="flex items-center gap-2 text-sm text-slate-400">
-                          <Calendar size={14} className="text-purple-400 shrink-0" />
+                        <div className="flex items-center gap-2 text-sm text-slate-600">
+                          <Calendar size={14} className="text-purple-700 shrink-0" />
                           <span>{c.birth_date} AD</span>
                         </div>
                       )}
                       {c.birth_date && adToBs(c.birth_date) && (
-                        <div className="flex items-center gap-2 text-sm text-slate-400">
-                          <Calendar size={14} className="text-amber-400 shrink-0" />
+                        <div className="flex items-center gap-2 text-sm text-slate-600">
+                          <Calendar size={14} className="text-amber-600 shrink-0" />
                           <span>{adToBs(c.birth_date)}</span>
                         </div>
                       )}
                       {c.birth_time && (
-                        <div className="flex items-center gap-2 text-sm text-slate-400">
-                          <Clock size={14} className="text-purple-400 shrink-0" />
+                        <div className="flex items-center gap-2 text-sm text-slate-600">
+                          <Clock size={14} className="text-purple-700 shrink-0" />
                           <span>{fmt12(c.birth_time)}</span>
                         </div>
                       )}
                       {c.birth_place && (
-                        <div className="flex items-center gap-2 text-sm text-slate-400">
-                          <MapPin size={14} className="text-purple-400 shrink-0" />
+                        <div className="flex items-center gap-2 text-sm text-slate-600">
+                          <MapPin size={14} className="text-purple-700 shrink-0" />
                           <span className="truncate">{c.birth_place}</span>
                         </div>
                       )}
                       {c.current_location && (
-                        <div className="flex items-center gap-2 text-sm text-slate-400">
-                          <MapPin size={14} className="text-amber-400 shrink-0" />
+                        <div className="flex items-center gap-2 text-sm text-slate-600">
+                          <MapPin size={14} className="text-amber-600 shrink-0" />
                           <span className="truncate">{c.current_location}</span>
                         </div>
                       )}
                       {c.gender && (
-                        <div className="flex items-center gap-2 text-sm text-slate-400">
-                          <User size={14} className="text-purple-400 shrink-0" />
+                        <div className="flex items-center gap-2 text-sm text-slate-600">
+                          <User size={14} className="text-purple-700 shrink-0" />
                           <span className="capitalize">{c.gender}</span>
                         </div>
                       )}
                     </div>
 
-                    {/* WhatsApp + stats + delete */}
-                    <div className="flex items-center gap-3">
+                    {/* Schedule follow-up + WhatsApp + stats + delete */}
+                    <div className="flex items-center flex-wrap gap-3">
+                      <button
+                        onClick={() => setFollowUp(c)}
+                        className="flex items-center gap-1.5 text-xs font-semibold text-purple-700 bg-purple-500/10 border border-purple-500/30 px-3 py-1.5 rounded-lg hover:bg-purple-500/20 transition-all"
+                      >
+                        <CalendarPlus size={13} /> Schedule Follow-up
+                      </button>
                       <a
                         href={`https://wa.me/${toWaNumber(c.phone)}?text=${encodeURIComponent(`नमस्ते ${c.name}!`)}`}
                         target="_blank"
@@ -240,14 +249,14 @@ export default function ClientsPage() {
                         <MessageCircle size={13} /> WhatsApp
                       </a>
                       {bookingMap[c.id] && (
-                        <span className="text-slate-600 text-xs flex-1">
+                        <span className="text-slate-500 text-xs flex-1">
                           {sessionCount} session{sessionCount !== 1 ? "s" : ""} · {totalSpentDisplay} paid
                         </span>
                       )}
                       <button
                         onClick={() => deleteClient(c.id, c.name)}
                         disabled={deletingClient === c.id}
-                        className="flex items-center gap-1.5 text-xs font-semibold text-red-400 bg-red-500/10 border border-red-500/30 px-3 py-1.5 rounded-lg hover:bg-red-500/20 transition-all disabled:opacity-50"
+                        className="flex items-center gap-1.5 text-xs font-semibold text-red-600 bg-red-500/10 border border-red-500/30 px-3 py-1.5 rounded-lg hover:bg-red-500/20 transition-all disabled:opacity-50"
                       >
                         {deletingClient === c.id
                           ? <Loader2 size={13} className="animate-spin" />
@@ -260,22 +269,22 @@ export default function ClientsPage() {
                     <div>
                       <p className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-2">Session History</p>
                       {loadingBookings === c.id ? (
-                        <p className="text-slate-600 text-sm">Loading...</p>
+                        <p className="text-slate-500 text-sm">Loading...</p>
                       ) : sessionBookings.length === 0 ? (
-                        <p className="text-slate-600 text-sm">No sessions yet</p>
+                        <p className="text-slate-500 text-sm">No sessions yet</p>
                       ) : (
                         <div className="space-y-1.5">
                           {sessionBookings.map(b => {
                             const service = SERVICE_LABELS[b.service_type as keyof typeof SERVICE_LABELS];
                             return (
-                              <div key={b.id} className="flex items-center gap-3 bg-[#0a0b1a] rounded-xl px-3 py-2">
+                              <div key={b.id} className="flex items-center gap-3 bg-[#f1f3fa] rounded-xl px-3 py-2">
                                 <div className="flex-1 min-w-0">
-                                  <p className="text-slate-300 text-sm">
+                                  <p className="text-slate-700 text-sm">
                                     {format(new Date(b.date), "MMM d, yyyy")} · {fmt12(b.start_time)}
                                   </p>
-                                  <p className="text-slate-600 text-xs">{service?.ne || b.service_type} · {b.duration_minutes}m</p>
+                                  <p className="text-slate-500 text-xs">{service?.ne || b.service_type} · {b.duration_minutes}m</p>
                                 </div>
-                                <span className="text-amber-400 text-xs font-bold shrink-0">
+                                <span className="text-amber-600 text-xs font-bold shrink-0">
                                   {formatMoney(b.amount, b.currency)}
                                 </span>
                                 <span className={`text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${STATUS_COLOR[b.status]}`}>
@@ -294,6 +303,181 @@ export default function ClientsPage() {
           })}
         </div>
       )}
+
+      {followUp && (
+        <FollowUpModal
+          client={followUp}
+          biz={biz}
+          services={services}
+          onClose={() => setFollowUp(null)}
+          onSaved={() => {
+            // refresh that client's session history and close
+            setBookingMap(prev => { const n = { ...prev }; delete n[followUp.id]; return n; });
+            if (expanded === followUp.id) loadBookings(followUp.id);
+            setFollowUp(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+// ── Follow-up booking modal ──────────────────────────────────────────
+// Books another session for an EXISTING client (same client_id, keeps their
+// history together). Times are entered in the business's own timezone.
+function FollowUpModal({
+  client, biz, services, onClose, onSaved,
+}: {
+  client: Client;
+  biz: Business;
+  services: Service[];
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const activeServices = services.filter(s => s.active);
+  const bizAbbr = getTzAbbr(biz.timezone);
+  const inputCls = "w-full bg-[#f1f3fa] border border-[#e4e7f2] rounded-xl px-3 py-2 text-slate-800 text-sm outline-none focus:border-purple-500 transition-all";
+
+  const first = activeServices[0];
+  const [form, setForm] = useState({
+    service: first?.key || "birth_chart",
+    date: todayIn(biz.timezone),
+    startTime: "10:00",
+    duration: first?.duration_minutes || 60,
+    amount: first?.price || 0,
+    currency: biz.currency || "NPR",
+    status: "confirmed",
+    paymentMethod: "esewa",
+    paymentStatus: "unpaid",
+    notes: "",
+  });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const svc = (key: string) => activeServices.find(s => s.key === key);
+  const onService = (key: string) => {
+    const s = svc(key);
+    setForm(f => ({ ...f, service: key, amount: s ? Number(s.price) : f.amount, duration: s ? s.duration_minutes : f.duration }));
+  };
+
+  const save = async () => {
+    setError("");
+    if (!form.date || !form.startTime) { setError("Date and time are required"); return; }
+    setSaving(true);
+    try {
+      const { error: bErr } = await supabase.from("bookings").insert({
+        business_id:      biz.id,
+        client_id:        client.id,
+        service_type:     form.service,
+        date:             form.date,
+        start_time:       form.startTime,
+        duration_minutes: Number(form.duration) || 60,
+        status:           form.status,
+        amount:           Number(form.amount) || 0,
+        currency:         form.currency,
+        payment_status:   form.paymentStatus,
+        payment_method:   form.paymentMethod,
+        source:           "web" as const,
+        admin_notes:      form.notes.trim() || null,
+      } as never);
+      if (bErr) { setError(bErr.message); setSaving(false); return; }
+
+      addToCalendar({
+        name: client.name,
+        date: form.date,
+        startTime: form.startTime,
+        durationMinutes: Number(form.duration) || 60,
+        service: svc(form.service)?.name_en,
+        notes: form.notes.trim() || undefined,
+        paymentStatus: form.paymentStatus,
+        businessId: biz.id,
+      });
+      onSaved();
+    } catch (e: any) { setError(e.message); }
+    setSaving(false);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center px-4 py-8 overflow-y-auto"
+      style={{ background: "rgba(15,23,42,0.35)", backdropFilter: "blur(6px)" }}
+      onClick={onClose}>
+      <div className="cosmic-card p-5 w-full max-w-md my-auto" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h3 className="text-slate-900 font-bold">Schedule Follow-up</h3>
+            <p className="text-slate-500 text-xs">{client.name}</p>
+          </div>
+          <button onClick={onClose} className="text-slate-500 hover:text-slate-900"><X size={18} /></button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div className="col-span-2">
+            <label className="text-slate-500 text-xs mb-1 block">Service</label>
+            <select className={inputCls} style={{ colorScheme: "light" }}
+              value={form.service} onChange={e => onService(e.target.value)}>
+              {activeServices.map(s => <option key={s.key} value={s.key}>{s.name_en}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="text-slate-500 text-xs mb-1 block">Date</label>
+            <input className={inputCls} type="date" style={{ colorScheme: "light" }}
+              value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} />
+          </div>
+          <div>
+            <label className="text-slate-500 text-xs mb-1 block">Start Time ({bizAbbr})</label>
+            <input className={inputCls} type="time" style={{ colorScheme: "light" }}
+              value={form.startTime} onChange={e => setForm(f => ({ ...f, startTime: e.target.value }))} />
+          </div>
+          <div>
+            <label className="text-slate-500 text-xs mb-1 block">Duration (min)</label>
+            <input className={inputCls} type="number"
+              value={form.duration} onChange={e => setForm(f => ({ ...f, duration: parseInt(e.target.value) || 60 }))} />
+          </div>
+          <div>
+            <label className="text-slate-500 text-xs mb-1 block">Amount</label>
+            <div className="flex gap-2">
+              <select className={`${inputCls} shrink-0`} style={{ colorScheme: "light", width: "78px" }}
+                value={form.currency} onChange={e => setForm(f => ({ ...f, currency: e.target.value }))}>
+                {CURRENCIES.map(c => <option key={c.code} value={c.code}>{c.label}</option>)}
+              </select>
+              <input className={inputCls} type="text" inputMode="numeric"
+                value={form.amount}
+                onChange={e => setForm(f => ({ ...f, amount: parseInt(e.target.value.replace(/\D/g, ""), 10) || 0 }))} />
+            </div>
+          </div>
+          <div>
+            <label className="text-slate-500 text-xs mb-1 block">Payment Method</label>
+            <select className={inputCls} style={{ colorScheme: "light" }}
+              value={form.paymentMethod} onChange={e => setForm(f => ({ ...f, paymentMethod: e.target.value }))}>
+              <option value="esewa">eSewa</option>
+              <option value="paypal">PayPal</option>
+              <option value="bank_transfer">Bank Transfer</option>
+            </select>
+          </div>
+          <div>
+            <label className="text-slate-500 text-xs mb-1 block">Payment Status</label>
+            <select className={inputCls} style={{ colorScheme: "light" }}
+              value={form.paymentStatus} onChange={e => setForm(f => ({ ...f, paymentStatus: e.target.value }))}>
+              <option value="unpaid">Unpaid</option>
+              <option value="paid">Paid</option>
+            </select>
+          </div>
+          <div className="col-span-2">
+            <label className="text-slate-500 text-xs mb-1 block">Notes (optional)</label>
+            <textarea className={`${inputCls} resize-none`} rows={2}
+              value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} />
+          </div>
+        </div>
+
+        {error && <p className="text-red-600 text-sm mt-3">{error}</p>}
+
+        <div className="flex gap-3 mt-4">
+          <button onClick={onClose} className="btn-ghost flex-1" disabled={saving}>Cancel</button>
+          <button onClick={save} className="btn-gold flex-1" disabled={saving}>
+            {saving ? "Saving…" : "Book Follow-up"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

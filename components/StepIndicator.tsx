@@ -26,7 +26,7 @@ export default function StepIndicator({ steps, currentStep }: Props) {
             </div>
             <span
               className={`text-xs hidden sm:block ${
-                i === currentStep ? "text-purple-300" : i < currentStep ? "text-amber-400" : "text-slate-600"
+                i === currentStep ? "text-purple-700" : i < currentStep ? "text-amber-600" : "text-slate-500"
               }`}
             >
               {label}
@@ -35,7 +35,7 @@ export default function StepIndicator({ steps, currentStep }: Props) {
           {i < steps.length - 1 && (
             <div
               className={`h-px w-8 sm:w-12 mx-1 mb-4 transition-all duration-300 ${
-                i < currentStep ? "bg-amber-500" : "bg-[#1e2140]"
+                i < currentStep ? "bg-amber-500" : "bg-[#e4e7f2]"
               }`}
             />
           )}

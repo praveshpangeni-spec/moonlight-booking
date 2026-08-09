@@ -8,8 +8,8 @@
   }
 
   body {
-    background-color: #05060f;
-    color: #e2e8f0;
+    background-color: #f4f6fb;
+    color: #1e293b;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     min-height: 100vh;
   }
@@ -38,8 +38,8 @@
 
 @layer components {
   .cosmic-card {
-    @apply bg-gradient-to-br from-[#0d0f1f] to-[#12153a] border border-[#1e2140] rounded-2xl;
-    box-shadow: 0 0 40px rgba(124, 58, 237, 0.1);
+    @apply bg-white border border-[#e4e7f2] rounded-2xl;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(124, 58, 237, 0.06);
   }
 
   .btn-gold {
@@ -54,11 +54,11 @@
   }
 
   .btn-ghost {
-    @apply border border-[#1e2140] text-slate-300 rounded-xl px-6 py-3 transition-all duration-200 hover:border-purple-500 hover:text-purple-300;
+    @apply border border-[#e4e7f2] text-slate-600 rounded-xl px-6 py-3 transition-all duration-200 hover:border-purple-500 hover:text-purple-700;
   }
 
   .input-cosmic {
-    @apply bg-[#0a0b1a] border border-[#1e2140] rounded-xl px-4 py-3 text-slate-200 w-full outline-none transition-all duration-200;
+    @apply bg-[#f1f3fa] border border-[#e4e7f2] rounded-xl px-4 py-3 text-slate-800 w-full outline-none transition-all duration-200;
   }
 
   .input-cosmic:focus {
@@ -67,7 +67,7 @@
   }
 
   .input-cosmic::placeholder {
-    @apply text-slate-600;
+    @apply text-slate-400;
   }
 
   .step-indicator {
@@ -84,7 +84,7 @@
   }
 
   .step-pending {
-    @apply bg-[#1e2140] text-slate-500;
+    @apply bg-slate-200 text-slate-500;
   }
 }
 
@@ -98,7 +98,7 @@
   position: absolute;
   width: 2px;
   height: 2px;
-  background: white;
+  background: rgba(124, 58, 237, 0.35);
   border-radius: 50%;
   animation: twinkle var(--duration, 3s) ease-in-out infinite;
   animation-delay: var(--delay, 0s);
@@ -112,7 +112,7 @@
   --rdp-accent-color-dark: #a78bfa;
   --rdp-background-color-dark: rgba(167, 139, 250, 0.15);
   margin: 0;
-  color: #e2e8f0;
+  color: #1e293b;
 }
 
 .rdp-day_selected {
@@ -125,19 +125,19 @@
 }
 
 .rdp-head_cell {
-  color: #a78bfa;
+  color: #7c3aed;
   font-size: 0.75rem;
 }
 
 .rdp-nav_button {
-  color: #a78bfa;
+  color: #7c3aed;
 }
 
 .rdp-caption_label {
-  color: #e2e8f0;
+  color: #1e293b;
   font-size: 0.9rem;
 }
 
 .rdp-day_disabled {
-  color: #334155 !important;
+  color: #cbd5e1 !important;
 }

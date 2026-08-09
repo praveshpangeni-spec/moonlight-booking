@@ -179,12 +179,12 @@ export default function SlotStep({ booking, update, next, back, lang }: Props) {
 
   return (
     <div className="cosmic-card p-6">
-      <h2 className="text-xl font-semibold text-white mb-1">{t.title}</h2>
-      <p className="text-slate-400 text-sm mb-3">{t.subtitle}</p>
+      <h2 className="text-xl font-semibold text-slate-900 mb-1">{t.title}</h2>
+      <p className="text-slate-600 text-sm mb-3">{t.subtitle}</p>
 
       {serviceInfo && (
         <div className="flex items-center gap-2 mb-3 bg-purple-500/10 border border-purple-500/30 rounded-xl px-3 py-2">
-          <span className="text-purple-300 text-sm">
+          <span className="text-purple-700 text-sm">
             {lang === "en" ? serviceInfo.en : serviceInfo.ne}
           </span>
           <span className="text-slate-500 text-xs">• {booking.durationMinutes} min</span>
@@ -195,12 +195,12 @@ export default function SlotStep({ booking, update, next, back, lang }: Props) {
       <div className="mb-4">
         <button
           onClick={() => setShowTzPicker(p => !p)}
-          className="flex items-center gap-2 text-xs text-slate-400 hover:text-slate-200 transition-colors"
+          className="flex items-center gap-2 text-xs text-slate-600 hover:text-slate-800 transition-colors"
         >
-          <Globe size={13} className="text-purple-400" />
-          <span>{t.your_tz}: <span className="text-purple-300">{tzAbbr}</span></span>
+          <Globe size={13} className="text-purple-700" />
+          <span>{t.your_tz}: <span className="text-purple-700">{tzAbbr}</span></span>
           {!isTorontoTz && (
-            <span className="text-slate-600">
+            <span className="text-slate-500">
               ({COMMON_TIMEZONES.find(t => t.value === userTz)?.label ?? userTz})
             </span>
           )}
@@ -213,13 +213,13 @@ export default function SlotStep({ booking, update, next, back, lang }: Props) {
               className="input-cosmic w-full text-sm"
               value={userTz}
               onChange={e => handleTzChange(e.target.value)}
-              style={{ colorScheme: "dark" }}
+              style={{ colorScheme: "light" }}
             >
               {COMMON_TIMEZONES.map(tz => (
                 <option key={tz.value} value={tz.value}>{tz.label}</option>
               ))}
             </select>
-            <p className="text-slate-600 text-xs mt-1">
+            <p className="text-slate-500 text-xs mt-1">
               Times shown in your selected timezone. Changing will reset your date selection.
             </p>
           </div>
@@ -240,13 +240,13 @@ export default function SlotStep({ booking, update, next, back, lang }: Props) {
 
       {/* Time slots */}
       {selectedDate && (
-        <div className="border-t border-[#1e2140] pt-4">
+        <div className="border-t border-[#e4e7f2] pt-4">
           <div className="flex items-center justify-between mb-3">
-            <p className="text-slate-400 text-sm">{t.available}</p>
-            <span className="text-xs text-slate-600">{tzAbbr}</span>
+            <p className="text-slate-600 text-sm">{t.available}</p>
+            <span className="text-xs text-slate-500">{tzAbbr}</span>
           </div>
           {loading ? (
-            <div className="flex items-center gap-2 text-slate-400 py-4 justify-center">
+            <div className="flex items-center gap-2 text-slate-600 py-4 justify-center">
               <Loader2 size={16} className="animate-spin" />
               <span className="text-sm">{t.loading}</span>
             </div>
@@ -263,7 +263,7 @@ export default function SlotStep({ booking, update, next, back, lang }: Props) {
                     className={`py-2 px-3 rounded-xl text-sm transition-all ${
                       selected
                         ? "bg-purple-600 text-white border border-purple-500"
-                        : "border border-[#1e2140] text-slate-300 hover:border-purple-500/50"
+                        : "border border-[#e4e7f2] text-slate-700 hover:border-purple-500/50"
                     }`}
                   >
                     {fmt12(slot.localStartTime)}

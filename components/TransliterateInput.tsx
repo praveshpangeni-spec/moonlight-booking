@@ -52,17 +52,17 @@ export default function TransliterateInput({ value, onChange, placeholder, class
       />
       {(loading || suggestion) && (
         <div className="mt-1 flex items-center gap-1.5 text-xs">
-          <Languages size={12} className="text-purple-400 shrink-0" />
+          <Languages size={12} className="text-purple-700 shrink-0" />
           {loading && !suggestion ? (
-            <span className="text-slate-600">converting…</span>
+            <span className="text-slate-500">converting…</span>
           ) : suggestion ? (
             <button
               type="button"
               onClick={() => onChange(suggestion)}
-              className="text-purple-300 hover:text-purple-200 transition-colors text-left"
+              className="text-purple-700 hover:text-purple-200 transition-colors text-left"
             >
               {suggestion}
-              <span className="text-slate-600 ml-1">
+              <span className="text-slate-500 ml-1">
                 · tap to use {suggestionIsNepali ? "नेपाली" : "English"}
               </span>
             </button>

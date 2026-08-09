@@ -47,8 +47,8 @@ export default function PublicBookingApp() {
             <LanguageToggle lang={lang} setLang={setLang} />
           </div>
           <div className="text-5xl mb-2">✨</div>
-          <h1 className="text-2xl font-display font-bold text-white">{biz.name}</h1>
-          <p className="text-amber-400 text-sm mt-1">
+          <h1 className="text-2xl font-display font-bold text-slate-900">{biz.name}</h1>
+          <p className="text-amber-600 text-sm mt-1">
             {lang === "en" ? "Astrology for Better Life" : "राम्रो जीवनका लागि ज्योतिष"}
           </p>
         </div>
@@ -81,7 +81,7 @@ export default function PublicBookingApp() {
         </div>
 
         {/* Footer */}
-        <p className="text-center text-slate-600 text-xs mt-8">
+        <p className="text-center text-slate-500 text-xs mt-8">
           {lang === "en"
             ? "Questions? WhatsApp us directly"
             : "प्रश्न छ? हामीलाई WhatsApp गर्नुहोस्"}

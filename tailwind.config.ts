@@ -10,14 +10,14 @@ const config: Config = {
     extend: {
       colors: {
         cosmic: {
-          bg: "#05060f",
-          card: "#0d0f1f",
-          border: "#1e2140",
+          bg: "#f4f6fb",
+          card: "#ffffff",
+          border: "#e4e7f2",
           purple: "#7c3aed",
           "purple-light": "#a78bfa",
           gold: "#f59e0b",
           "gold-light": "#fcd34d",
-          silver: "#cbd5e1",
+          silver: "#475569",
           muted: "#64748b",
         },
       },
@@ -25,8 +25,8 @@ const config: Config = {
         display: ["Georgia", "serif"],
       },
       backgroundImage: {
-        "cosmic-gradient": "radial-gradient(ellipse at top, #1e1040 0%, #05060f 60%)",
-        "card-gradient": "linear-gradient(135deg, #0d0f1f 0%, #12153a 100%)",
+        "cosmic-gradient": "radial-gradient(ellipse at top, #efeafe 0%, #f4f6fb 55%)",
+        "card-gradient": "linear-gradient(135deg, #ffffff 0%, #f7f8fd 100%)",
         "gold-gradient": "linear-gradient(135deg, #f59e0b 0%, #fcd34d 100%)",
         "purple-gradient": "linear-gradient(135deg, #7c3aed 0%, #a78bfa 100%)",
       },

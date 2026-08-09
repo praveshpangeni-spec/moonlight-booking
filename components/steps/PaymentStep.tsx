@@ -174,7 +174,7 @@ export default function PaymentStep({ booking, back, lang, onSuccess }: Props) {
       <div className="space-y-4">
         {/* Booking Summary */}
         <div className="cosmic-card p-5">
-          <h3 className="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-3">
+          <h3 className="text-sm font-semibold text-slate-600 uppercase tracking-wider mb-3">
             {t.summary}
           </h3>
           <div className="space-y-2">
@@ -186,19 +186,19 @@ export default function PaymentStep({ booking, back, lang, onSuccess }: Props) {
             ].map(({ label, value }) => (
               <div key={label} className="flex justify-between text-sm">
                 <span className="text-slate-500">{label}</span>
-                <span className="text-slate-200">{value}</span>
+                <span className="text-slate-800">{value}</span>
               </div>
             ))}
           </div>
           {headcount > 1 && (
             <div className="flex justify-between text-sm mt-1">
               <span className="text-slate-500">{lang === "en" ? "People" : "व्यक्ति"}</span>
-              <span className="text-slate-200">{headcount}</span>
+              <span className="text-slate-800">{headcount}</span>
             </div>
           )}
           <div className="mt-4 bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-3 text-center">
-            <p className="text-slate-400 text-xs mb-1">{t.amountLabel}</p>
-            <p className="text-amber-400 font-bold text-3xl">{displayAmount}</p>
+            <p className="text-slate-600 text-xs mb-1">{t.amountLabel}</p>
+            <p className="text-amber-600 font-bold text-3xl">{displayAmount}</p>
             {headcount > 1 && (
               <p className="text-slate-500 text-xs mt-1">
                 {headcount} × {payMethod === "paypal" ? `$${perPersonAmount}` : `NPR ${perPersonAmount.toLocaleString()}`}
@@ -210,20 +210,20 @@ export default function PaymentStep({ booking, back, lang, onSuccess }: Props) {
         {/* Payment Method — international customers get a choice */}
         {!isNepal && (
           <div className="cosmic-card p-5">
-            <p className="text-slate-400 text-sm font-semibold mb-3">{t.chooseMethod}</p>
+            <p className="text-slate-600 text-sm font-semibold mb-3">{t.chooseMethod}</p>
             <div className="grid grid-cols-2 gap-3">
               <button
                 onClick={() => setPayMethod("paypal")}
                 className={`p-4 rounded-xl border text-center transition-all ${
                   payMethod === "paypal"
                     ? "border-blue-500 bg-blue-500/10"
-                    : "border-[#1e2140] hover:border-blue-500/40 hover:bg-white/3"
+                    : "border-[#e4e7f2] hover:border-blue-500/40 hover:bg-slate-50"
                 }`}
               >
-                <p className={`font-bold text-sm ${payMethod === "paypal" ? "text-blue-300" : "text-slate-300"}`}>
+                <p className={`font-bold text-sm ${payMethod === "paypal" ? "text-blue-300" : "text-slate-700"}`}>
                   PayPal
                 </p>
-                <p className={`font-bold text-xl mt-1 ${payMethod === "paypal" ? "text-blue-400" : "text-slate-400"}`}>
+                <p className={`font-bold text-xl mt-1 ${payMethod === "paypal" ? "text-blue-400" : "text-slate-600"}`}>
                   ${usdAmount} USD
                 </p>
               </button>
@@ -232,13 +232,13 @@ export default function PaymentStep({ booking, back, lang, onSuccess }: Props) {
                 className={`p-4 rounded-xl border text-center transition-all ${
                   payMethod === "esewa"
                     ? "border-green-500 bg-green-500/10"
-                    : "border-[#1e2140] hover:border-green-500/40 hover:bg-white/3"
+                    : "border-[#e4e7f2] hover:border-green-500/40 hover:bg-slate-50"
                 }`}
               >
-                <p className={`font-bold text-sm ${payMethod === "esewa" ? "text-green-300" : "text-slate-300"}`}>
+                <p className={`font-bold text-sm ${payMethod === "esewa" ? "text-green-300" : "text-slate-700"}`}>
                   eSewa
                 </p>
-                <p className={`font-bold text-xl mt-1 ${payMethod === "esewa" ? "text-green-400" : "text-slate-400"}`}>
+                <p className={`font-bold text-xl mt-1 ${payMethod === "esewa" ? "text-green-700" : "text-slate-600"}`}>
                   NPR {nprAmount.toLocaleString()}
                 </p>
               </button>
@@ -251,17 +251,17 @@ export default function PaymentStep({ booking, back, lang, onSuccess }: Props) {
           {payMethod === "paypal" ? (
             /* ── PayPal ── */
             <>
-              <p className="text-slate-300 text-sm text-center mb-4">{t.sendPayPal}</p>
-              <div className="bg-[#0a0b1a] border border-[#1e2140] rounded-xl px-4 py-4 mb-4 text-center">
+              <p className="text-slate-700 text-sm text-center mb-4">{t.sendPayPal}</p>
+              <div className="bg-[#f1f3fa] border border-[#e4e7f2] rounded-xl px-4 py-4 mb-4 text-center">
                 <p className="text-slate-500 text-xs mb-2">PayPal.me link</p>
                 <p className="text-blue-400 font-bold text-base break-all">{paypalLink}</p>
-                <button onClick={copyPayPal} className="mt-3 flex items-center gap-2 text-slate-400 hover:text-white transition-colors text-xs mx-auto">
-                  {copiedPayPal ? <Check size={14} className="text-green-400" /> : <Copy size={14} />}
+                <button onClick={copyPayPal} className="mt-3 flex items-center gap-2 text-slate-600 hover:text-slate-900 transition-colors text-xs mx-auto">
+                  {copiedPayPal ? <Check size={14} className="text-green-700" /> : <Copy size={14} />}
                   {copiedPayPal ? t.copied : (lang === "en" ? "Copy link" : "लिङ्क कपी गर्नुहोस्")}
                 </button>
               </div>
               <div className="bg-blue-500/5 border border-blue-500/20 rounded-xl px-4 py-3 mb-5 text-center">
-                <p className="text-slate-400 text-xs">
+                <p className="text-slate-600 text-xs">
                   {lang === "en"
                     ? `Send exactly $${usdAmount} USD · Add your name in the note`
                     : `ठ्याक्कै $${usdAmount} USD पठाउनुहोस् · नोटमा आफ्नो नाम लेख्नुहोस्`}
@@ -271,7 +271,7 @@ export default function PaymentStep({ booking, back, lang, onSuccess }: Props) {
           ) : (
             /* ── eSewa ── */
             <>
-              <p className="text-slate-300 text-sm text-center mb-4">{t.scanQr}</p>
+              <p className="text-slate-700 text-sm text-center mb-4">{t.scanQr}</p>
               {settings.esewa_qr_url && (
                 <div className="flex justify-center mb-4">
                   <div className="bg-white rounded-2xl p-3">
@@ -280,13 +280,13 @@ export default function PaymentStep({ booking, back, lang, onSuccess }: Props) {
                   </div>
                 </div>
               )}
-              <div className="flex items-center gap-3 bg-[#0a0b1a] border border-[#1e2140] rounded-xl px-4 py-3 mb-5">
+              <div className="flex items-center gap-3 bg-[#f1f3fa] border border-[#e4e7f2] rounded-xl px-4 py-3 mb-5">
                 <div className="flex items-center gap-2 flex-1">
-                  <span className="text-green-400 font-bold text-sm">eSewa</span>
-                  <span className="text-white font-bold text-xl tracking-wider">{esewaNumber}</span>
+                  <span className="text-green-700 font-bold text-sm">eSewa</span>
+                  <span className="text-slate-900 font-bold text-xl tracking-wider">{esewaNumber}</span>
                 </div>
-                <button onClick={copyEsewa} className="text-slate-400 hover:text-white transition-colors p-1">
-                  {copiedEsewa ? <Check size={20} className="text-green-400" /> : <Copy size={20} />}
+                <button onClick={copyEsewa} className="text-slate-600 hover:text-slate-900 transition-colors p-1">
+                  {copiedEsewa ? <Check size={20} className="text-green-700" /> : <Copy size={20} />}
                 </button>
               </div>
             </>
@@ -311,11 +311,11 @@ export default function PaymentStep({ booking, back, lang, onSuccess }: Props) {
       {/* Confirm modal */}
       {confirming && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-6"
-          style={{ background: "rgba(5,6,15,0.85)", backdropFilter: "blur(6px)" }}>
+          style={{ background: "rgba(15,23,42,0.35)", backdropFilter: "blur(6px)" }}>
           <div className="cosmic-card p-6 w-full max-w-sm text-center">
             <div className="text-4xl mb-3">{payMethod === "paypal" ? "💳" : "💸"}</div>
-            <h3 className="text-white font-bold text-lg mb-3">{t.confirmTitle}</h3>
-            <p className="text-slate-400 text-sm mb-6">{t.confirmMsg}</p>
+            <h3 className="text-slate-900 font-bold text-lg mb-3">{t.confirmTitle}</h3>
+            <p className="text-slate-600 text-sm mb-6">{t.confirmMsg}</p>
             <div className="flex gap-3">
               <button onClick={() => setConfirming(false)} className="btn-ghost flex-1">{t.no}</button>
               <button onClick={handleSubmit} className="btn-gold flex-1">{t.yes}</button>

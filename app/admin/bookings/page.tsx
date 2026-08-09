@@ -43,10 +43,10 @@ const STATUS_TABS: { key: Status; label: string }[] = [
 ];
 
 const STATUS_COLOR: Record<string, string> = {
-  pending:   "bg-amber-500/20 text-amber-400",
-  confirmed: "bg-green-500/20 text-green-400",
-  completed: "bg-slate-500/20 text-slate-400",
-  cancelled: "bg-red-500/20 text-red-400",
+  pending:   "bg-amber-500/20 text-amber-600",
+  confirmed: "bg-green-500/20 text-green-700",
+  completed: "bg-slate-500/20 text-slate-600",
+  cancelled: "bg-red-500/20 text-red-600",
 };
 
 const ACTIVE_SERVICES: ServiceType[] = ["birth_chart", "compatibility"];
@@ -434,7 +434,7 @@ export default function BookingsPage() {
     b.clients?.phone.includes(search)
   );
 
-  const inputCls = "w-full bg-[#0a0b1a] border border-[#1e2140] rounded-xl px-3 py-2 text-slate-200 text-sm outline-none focus:border-purple-500 transition-all";
+  const inputCls = "w-full bg-[#f1f3fa] border border-[#e4e7f2] rounded-xl px-3 py-2 text-slate-800 text-sm outline-none focus:border-purple-500 transition-all";
   const selectCls = `${inputCls}`;
 
   // Duration used for the time-preview end times
@@ -452,11 +452,11 @@ export default function BookingsPage() {
     <div className="p-6 max-w-5xl mx-auto">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-white">Bookings</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Bookings</h1>
         <button
           onClick={() => { setShowAdd(p => !p); setAddError(""); setAddAvailSlots([]); setAddForm({ ...DEFAULT_ADD, currency: biz.currency || "NPR" }); setBookTz(biz.timezone); }}
           className={`flex items-center gap-2 text-sm font-semibold px-4 py-2 rounded-xl border transition-all ${
-            showAdd ? "border-purple-500 bg-purple-500/10 text-purple-300" : "border-[#1e2140] text-slate-300 hover:border-purple-500/40"
+            showAdd ? "border-purple-500 bg-purple-500/10 text-purple-700" : "border-[#e4e7f2] text-slate-700 hover:border-purple-500/40"
           }`}
         >
           <Plus size={15} /> New Booking
@@ -466,8 +466,8 @@ export default function BookingsPage() {
       {/* ── Add Booking Form ── */}
       {showAdd && (
         <div className="cosmic-card p-5 mb-6">
-          <h2 className="text-white font-semibold mb-4 flex items-center gap-2">
-            <Plus size={16} className="text-amber-400" /> Add Manual Booking
+          <h2 className="text-slate-900 font-semibold mb-4 flex items-center gap-2">
+            <Plus size={16} className="text-amber-600" /> Add Manual Booking
           </h2>
 
           {/* Client info */}
@@ -500,12 +500,12 @@ export default function BookingsPage() {
                     setAddForm(f => ({ ...f, clientBirthDate: adDate, clientBirthDateLabel: label }))}
                 />
                 {addForm.clientBirthDateLabel && (
-                  <p className="text-purple-300 text-xs mt-1">✓ {addForm.clientBirthDateLabel}</p>
+                  <p className="text-purple-700 text-xs mt-1">✓ {addForm.clientBirthDateLabel}</p>
                 )}
               </LabelRow>
             </div>
             <LabelRow label="Birth Time (if known)">
-              <input className={inputCls} type="time" style={{ colorScheme: "dark" }}
+              <input className={inputCls} type="time" style={{ colorScheme: "light" }}
                 value={addForm.clientBirthTime}
                 onChange={e => setAddForm(f => ({ ...f, clientBirthTime: e.target.value }))} />
             </LabelRow>
@@ -528,11 +528,11 @@ export default function BookingsPage() {
           {addForm.familyMembers.length > 0 && (
             <div className="space-y-3 mb-3">
               {addForm.familyMembers.map((m, i) => (
-                <div key={i} className="border border-[#1e2140] rounded-xl p-3 space-y-2 bg-white/2">
+                <div key={i} className="border border-[#e4e7f2] rounded-xl p-3 space-y-2 bg-slate-50">
                   <div className="flex items-center justify-between">
-                    <p className="text-purple-300 text-xs font-semibold">Family Member {i + 1}</p>
+                    <p className="text-purple-700 text-xs font-semibold">Family Member {i + 1}</p>
                     <button type="button" onClick={() => removeFamilyMember(i)}
-                      className="flex items-center gap-1 text-red-400 hover:text-red-300 text-xs transition-all">
+                      className="flex items-center gap-1 text-red-600 hover:text-red-300 text-xs transition-all">
                       <Trash2 size={12} /> Remove
                     </button>
                   </div>
@@ -542,7 +542,7 @@ export default function BookingsPage() {
                         value={m.name} onChange={e => updateFamilyMember(i, { ...m, name: e.target.value })} />
                     </LabelRow>
                     <LabelRow label="Birth Time (if known)">
-                      <input className={inputCls} type="time" style={{ colorScheme: "dark" }}
+                      <input className={inputCls} type="time" style={{ colorScheme: "light" }}
                         value={m.birthTime} onChange={e => updateFamilyMember(i, { ...m, birthTime: e.target.value })} />
                     </LabelRow>
                     <div className="sm:col-span-2">
@@ -564,8 +564,8 @@ export default function BookingsPage() {
                           <button key={val} type="button" onClick={() => updateFamilyMember(i, { ...m, gender: val })}
                             className={`flex-1 py-1.5 px-2 rounded-lg border text-xs transition-all ${
                               m.gender === val
-                                ? "border-purple-500 bg-purple-500/10 text-purple-300"
-                                : "border-[#1e2140] text-slate-400 hover:border-[#2e3160]"
+                                ? "border-purple-500 bg-purple-500/10 text-purple-700"
+                                : "border-[#e4e7f2] text-slate-600 hover:border-[#d3d8ea]"
                             }`}>
                             {label}
                           </button>
@@ -578,7 +578,7 @@ export default function BookingsPage() {
             </div>
           )}
           <button type="button" onClick={addFamilyMember}
-            className="flex items-center justify-center gap-2 w-full py-2 mb-4 rounded-xl border border-dashed border-[#2e3160] text-purple-300 text-xs font-medium hover:border-purple-500/50 hover:bg-purple-500/5 transition-all">
+            className="flex items-center justify-center gap-2 w-full py-2 mb-4 rounded-xl border border-dashed border-[#d3d8ea] text-purple-700 text-xs font-medium hover:border-purple-500/50 hover:bg-purple-500/5 transition-all">
             <Plus size={14} /> Add a Family Member
           </button>
 
@@ -586,7 +586,7 @@ export default function BookingsPage() {
           <p className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-3">Session</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
             <LabelRow label="Service">
-              <select className={selectCls} style={{ colorScheme: "dark" }}
+              <select className={selectCls} style={{ colorScheme: "light" }}
                 value={addForm.service}
                 onChange={e => handleAddServiceChange(e.target.value as ServiceType)}>
                 {(activeServices.length > 0
@@ -599,7 +599,7 @@ export default function BookingsPage() {
             </LabelRow>
             <LabelRow label="Amount">
               <div className="flex gap-2">
-                <select className={`${selectCls} shrink-0`} style={{ colorScheme: "dark", width: "90px" }}
+                <select className={`${selectCls} shrink-0`} style={{ colorScheme: "light", width: "90px" }}
                   value={addForm.currency}
                   onChange={e => setAddForm(f => ({ ...f, currency: e.target.value }))}>
                   {CURRENCIES.map(c => <option key={c.code} value={c.code}>{c.label}</option>)}
@@ -609,12 +609,12 @@ export default function BookingsPage() {
               </div>
             </LabelRow>
             <LabelRow label="Date *">
-              <input className={inputCls} type="date" style={{ colorScheme: "dark" }}
+              <input className={inputCls} type="date" style={{ colorScheme: "light" }}
                 value={addForm.date}
                 onChange={e => setAddForm(f => ({ ...f, date: e.target.value }))} />
             </LabelRow>
             <LabelRow label="Time Zone">
-              <select className={selectCls} style={{ colorScheme: "dark" }}
+              <select className={selectCls} style={{ colorScheme: "light" }}
                 value={bookTz}
                 onChange={e => setBookTz(e.target.value)}>
                 {bookingTimezones.map(z => (
@@ -626,7 +626,7 @@ export default function BookingsPage() {
 
           {/* Slot selection — pick an existing 1-hr slot, or book a custom slot */}
           <div className="mb-3">
-            <div className="flex gap-1 bg-[#0a0b1a] border border-[#1e2140] rounded-xl p-1 w-fit mb-3">
+            <div className="flex gap-1 bg-[#f1f3fa] border border-[#e4e7f2] rounded-xl p-1 w-fit mb-3">
               {([
                 { key: "auto", label: "Available Slots" },
                 { key: "custom", label: "Book a Slot" },
@@ -637,7 +637,7 @@ export default function BookingsPage() {
                     duration: key === "custom" ? f.duration : SERVICE_LABELS[f.service].duration,
                   }))}
                   className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    addForm.slotMode === key ? "bg-purple-600 text-white" : "text-slate-400 hover:text-slate-200"
+                    addForm.slotMode === key ? "bg-purple-600 text-white" : "text-slate-600 hover:text-slate-800"
                   }`}>
                   {label}
                 </button>
@@ -650,7 +650,7 @@ export default function BookingsPage() {
                 {addSlotsLoading ? (
                   <p className="text-slate-500 text-sm py-2">Loading slots…</p>
                 ) : addAvailSlots.length === 0 ? (
-                  <p className="text-slate-600 text-sm py-2">No availability set for this date.</p>
+                  <p className="text-slate-500 text-sm py-2">No availability set for this date.</p>
                 ) : (
                   <div className="flex flex-wrap gap-2">
                     {addAvailSlots.map(t => (
@@ -659,7 +659,7 @@ export default function BookingsPage() {
                         className={`px-4 py-2 rounded-xl text-sm font-medium border transition-all ${
                           addForm.startTime === t
                             ? "bg-purple-600 border-purple-500 text-white"
-                            : "border-[#1e2140] text-slate-300 hover:border-purple-500/50 hover:bg-white/5"
+                            : "border-[#e4e7f2] text-slate-700 hover:border-purple-500/50 hover:bg-slate-100"
                         }`}>
                         {tzFmt12(t)}
                       </button>
@@ -670,7 +670,7 @@ export default function BookingsPage() {
             ) : (
               <div className="grid grid-cols-2 gap-3">
                 <LabelRow label={`Start Time (${bookTzAbbr}) *`}>
-                  <input className={inputCls} type="time" style={{ colorScheme: "dark" }}
+                  <input className={inputCls} type="time" style={{ colorScheme: "light" }}
                     value={addForm.startTime}
                     onChange={e => setAddForm(f => ({ ...f, startTime: e.target.value }))} />
                 </LabelRow>
@@ -686,31 +686,31 @@ export default function BookingsPage() {
           {/* Timezone preview — shown once a slot / time is selected. All times derive
               from the Toronto storage time, so they're correct regardless of input zone. */}
           {addForm.date && addForm.startTime && bookToronto && (
-            <div className="mb-4 p-3 rounded-xl bg-[#0a0b1a] border border-purple-500/20">
+            <div className="mb-4 p-3 rounded-xl bg-[#f1f3fa] border border-purple-500/20">
               <p className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-2">
                 Time Preview
-                {addDur > 0 && <span className="text-slate-600 font-normal normal-case ml-1">· {addDur} min</span>}
+                {addDur > 0 && <span className="text-slate-500 font-normal normal-case ml-1">· {addDur} min</span>}
               </p>
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-slate-400">Business ({bizAbbr})</span>
-                  <span className="text-white font-mono">
+                  <span className="text-slate-600">Business ({bizAbbr})</span>
+                  <span className="text-slate-900 font-mono">
                     {tzFmt12(bookToronto.time)} – {tzFmt12(addMinutesToTime(bookToronto.time, addDur))} {bizAbbr}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-slate-400">Nepal (NPT)</span>
-                  <span className="text-amber-400 font-mono">
+                  <span className="text-slate-600">Nepal (NPT)</span>
+                  <span className="text-amber-600 font-mono">
                     {(() => {
                       const s = tzToTz(bookToronto.date, bookToronto.time, biz.timezone, "Asia/Kathmandu").time;
                       return `${tzFmt12(s)} – ${tzFmt12(addMinutesToTime(s, addDur))} NPT`;
                     })()}
                   </span>
                 </div>
-                <div className="flex items-center gap-3 text-sm pt-1 border-t border-[#1e2140]">
+                <div className="flex items-center gap-3 text-sm pt-1 border-t border-[#e4e7f2]">
                   <select
-                    className="bg-[#0d0f1f] border border-[#1e2140] rounded-lg px-2 py-1 text-slate-300 text-xs outline-none focus:border-purple-500 flex-1"
-                    style={{ colorScheme: "dark", background: "#0d0f1f" }}
+                    className="bg-[#ffffff] border border-[#e4e7f2] rounded-lg px-2 py-1 text-slate-700 text-xs outline-none focus:border-purple-500 flex-1"
+                    style={{ colorScheme: "light", background: "#ffffff" }}
                     value={addPreviewTz}
                     onChange={e => setAddPreviewTz(e.target.value)}
                   >
@@ -718,7 +718,7 @@ export default function BookingsPage() {
                       <option key={z.value} value={z.value}>{z.label}</option>
                     ))}
                   </select>
-                  <span className="text-purple-300 font-mono shrink-0">
+                  <span className="text-purple-700 font-mono shrink-0">
                     {(() => {
                       const s = tzToTz(bookToronto.date, bookToronto.time, biz.timezone, addPreviewTz).time;
                       return `${tzFmt12(s)} – ${tzFmt12(addMinutesToTime(s, addDur))} ${getTzAbbr(addPreviewTz)}`;
@@ -733,7 +733,7 @@ export default function BookingsPage() {
           <p className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-3">Payment & Status</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
             <LabelRow label="Booking Status">
-              <select className={selectCls} style={{ colorScheme: "dark" }}
+              <select className={selectCls} style={{ colorScheme: "light" }}
                 value={addForm.status}
                 onChange={e => setAddForm(f => ({ ...f, status: e.target.value }))}>
                 <option value="pending">Pending</option>
@@ -741,7 +741,7 @@ export default function BookingsPage() {
               </select>
             </LabelRow>
             <LabelRow label="Payment Method">
-              <select className={selectCls} style={{ colorScheme: "dark" }}
+              <select className={selectCls} style={{ colorScheme: "light" }}
                 value={addForm.paymentMethod}
                 onChange={e => setAddForm(f => ({ ...f, paymentMethod: e.target.value }))}>
                 {PAYMENT_METHODS.map(p => (
@@ -750,7 +750,7 @@ export default function BookingsPage() {
               </select>
             </LabelRow>
             <LabelRow label="Payment Status">
-              <select className={selectCls} style={{ colorScheme: "dark" }}
+              <select className={selectCls} style={{ colorScheme: "light" }}
                 value={addForm.paymentStatus}
                 onChange={e => setAddForm(f => ({ ...f, paymentStatus: e.target.value }))}>
                 <option value="unpaid">Unpaid</option>
@@ -766,7 +766,7 @@ export default function BookingsPage() {
               onChange={e => setAddForm(f => ({ ...f, notes: e.target.value }))} />
           </LabelRow>
 
-          {addError && <p className="text-red-400 text-sm mb-3">{addError}</p>}
+          {addError && <p className="text-red-600 text-sm mb-3">{addError}</p>}
 
           <div className="flex gap-3">
             <button onClick={() => { setShowAdd(false); setAddError(""); }} className="btn-ghost px-5">Cancel</button>
@@ -778,10 +778,10 @@ export default function BookingsPage() {
       )}
 
       {/* Search */}
-      <div className="flex items-center gap-2 bg-[#0d0f1f] border border-[#1e2140] rounded-xl px-4 py-2.5 mb-4">
+      <div className="flex items-center gap-2 bg-[#ffffff] border border-[#e4e7f2] rounded-xl px-4 py-2.5 mb-4">
         <Search size={16} className="text-slate-500" />
         <input
-          className="bg-transparent flex-1 text-slate-200 text-sm outline-none placeholder:text-slate-600"
+          className="bg-transparent flex-1 text-slate-800 text-sm outline-none placeholder:text-slate-500"
           placeholder="Search by name or phone..."
           value={search}
           onChange={e => setSearch(e.target.value)}
@@ -793,7 +793,7 @@ export default function BookingsPage() {
         {STATUS_TABS.map(({ key, label }) => (
           <button key={key} onClick={() => setFilter(key)}
             className={`px-4 py-1.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${
-              filter === key ? "bg-purple-600 text-white" : "bg-[#0d0f1f] border border-[#1e2140] text-slate-400 hover:text-slate-200"
+              filter === key ? "bg-purple-600 text-white" : "bg-[#ffffff] border border-[#e4e7f2] text-slate-600 hover:text-slate-800"
             }`}
           >
             {label}
@@ -816,25 +816,25 @@ export default function BookingsPage() {
               <div key={b.id} className="cosmic-card overflow-hidden">
                 {/* Summary row */}
                 <button
-                  className="w-full p-4 text-left flex items-start gap-3 hover:bg-white/2 transition-all"
+                  className="w-full p-4 text-left flex items-start gap-3 hover:bg-slate-50 transition-all"
                   onClick={() => { setExpanded(isOpen ? null : b.id); if (isEditing) setEditingId(null); }}
                 >
                   <div className="min-w-[96px] shrink-0">
-                    <p className="text-slate-300 text-sm font-medium">{format(new Date(b.date + "T12:00"), "MMM d")}</p>
-                    <p className="text-slate-600 text-xs">{format(new Date(b.date + "T12:00"), "yyyy")}</p>
-                    <p className="text-purple-400 text-xs mt-1">{fmt12(b.start_time)} <span className="text-slate-500">{bizAbbr}</span></p>
+                    <p className="text-slate-700 text-sm font-medium">{format(new Date(b.date + "T12:00"), "MMM d")}</p>
+                    <p className="text-slate-500 text-xs">{format(new Date(b.date + "T12:00"), "yyyy")}</p>
+                    <p className="text-purple-700 text-xs mt-1">{fmt12(b.start_time)} <span className="text-slate-500">{bizAbbr}</span></p>
                     {biz.timezone !== "Asia/Kathmandu" && (
-                      <p className="text-amber-400/80 text-xs">{fmt12(tzToTz(b.date, b.start_time, biz.timezone, "Asia/Kathmandu").time)} <span className="text-slate-500">NPT</span></p>
+                      <p className="text-amber-600/80 text-xs">{fmt12(tzToTz(b.date, b.start_time, biz.timezone, "Asia/Kathmandu").time)} <span className="text-slate-500">NPT</span></p>
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-white font-semibold break-words">{b.clients?.name || "—"}</p>
+                    <p className="text-slate-900 font-semibold break-words">{b.clients?.name || "—"}</p>
                     <p className="text-slate-500 text-xs truncate mb-1.5">{service?.ne || b.service_type} · {b.duration_minutes}m</p>
                     <div className="flex items-center flex-wrap gap-1.5">
-                      <span className="text-amber-400 font-bold text-sm">{fmtAmount(b)}</span>
+                      <span className="text-amber-600 font-bold text-sm">{fmtAmount(b)}</span>
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_COLOR[b.status]}`}>{b.status}</span>
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                        b.payment_status === "paid" ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"
+                        b.payment_status === "paid" ? "bg-green-500/20 text-green-700" : "bg-red-500/20 text-red-600"
                       }`}>{b.payment_status}</span>
                     </div>
                   </div>
@@ -845,10 +845,10 @@ export default function BookingsPage() {
 
                 {/* Expanded detail */}
                 {isOpen && (
-                  <div className="px-4 pb-4 border-t border-[#1e2140] pt-3">
+                  <div className="px-4 pb-4 border-t border-[#e4e7f2] pt-3">
                     {/* Client details */}
                     {b.clients && !isEditing && (
-                      <div className="bg-[#0a0b1a] rounded-xl p-3 mb-3">
+                      <div className="bg-[#f1f3fa] rounded-xl p-3 mb-3">
                         <p className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-2">Client Details</p>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
                           {([
@@ -862,22 +862,22 @@ export default function BookingsPage() {
                           ] as [string, string | null][]).filter(([, v]) => v).map(([label, v]) => (
                             <div key={label} className="flex justify-between gap-3">
                               <span className="text-slate-500">{label}</span>
-                              <span className="text-slate-200 text-right">{v}</span>
+                              <span className="text-slate-800 text-right">{v}</span>
                             </div>
                           ))}
                         </div>
                       </div>
                     )}
                     {b.client_notes && (
-                      <div className="bg-[#0a0b1a] rounded-xl p-3 mb-3">
+                      <div className="bg-[#f1f3fa] rounded-xl p-3 mb-3">
                         <p className="text-slate-500 text-xs mb-1">Client notes</p>
-                        <p className="text-slate-300 text-sm">{b.client_notes}</p>
+                        <p className="text-slate-700 text-sm">{b.client_notes}</p>
                       </div>
                     )}
                     {b.admin_notes && !isEditing && (
                       <div className="bg-purple-500/5 border border-purple-500/20 rounded-xl p-3 mb-3">
                         <p className="text-slate-500 text-xs mb-1">Admin notes</p>
-                        <p className="text-slate-300 text-sm">{b.admin_notes}</p>
+                        <p className="text-slate-700 text-sm">{b.admin_notes}</p>
                       </div>
                     )}
 
@@ -896,11 +896,11 @@ export default function BookingsPage() {
                               value={editForm.clientPhone} onChange={e => setEditForm(f => ({ ...f, clientPhone: e.target.value }))} />
                           </LabelRow>
                           <LabelRow label="Birth Date">
-                            <input className={inputCls} type="date" style={{ colorScheme: "dark" }}
+                            <input className={inputCls} type="date" style={{ colorScheme: "light" }}
                               value={editForm.clientBirthDate} onChange={e => setEditForm(f => ({ ...f, clientBirthDate: e.target.value }))} />
                           </LabelRow>
                           <LabelRow label="Birth Time">
-                            <input className={inputCls} type="time" style={{ colorScheme: "dark" }}
+                            <input className={inputCls} type="time" style={{ colorScheme: "light" }}
                               value={editForm.clientBirthTime} onChange={e => setEditForm(f => ({ ...f, clientBirthTime: e.target.value }))} />
                           </LabelRow>
                           <LabelRow label="Birth Place">
@@ -917,11 +917,11 @@ export default function BookingsPage() {
                         <p className="text-slate-500 text-xs font-bold uppercase tracking-wider pt-1">Session</p>
                         <div className="grid grid-cols-2 gap-3">
                           <LabelRow label="Date">
-                            <input className={inputCls} type="date" style={{ colorScheme: "dark" }}
+                            <input className={inputCls} type="date" style={{ colorScheme: "light" }}
                               value={editForm.date} onChange={e => setEditForm(f => ({ ...f, date: e.target.value }))} />
                           </LabelRow>
                           <LabelRow label="Start Time">
-                            <input className={inputCls} type="time" style={{ colorScheme: "dark" }}
+                            <input className={inputCls} type="time" style={{ colorScheme: "light" }}
                               value={editForm.startTime} onChange={e => setEditForm(f => ({ ...f, startTime: e.target.value }))} />
                           </LabelRow>
                           <LabelRow label="Duration (min)">
@@ -930,7 +930,7 @@ export default function BookingsPage() {
                           </LabelRow>
                           <LabelRow label="Amount">
                             <div className="flex gap-2">
-                              <select className={`${selectCls} shrink-0`} style={{ colorScheme: "dark", width: "84px" }}
+                              <select className={`${selectCls} shrink-0`} style={{ colorScheme: "light", width: "84px" }}
                                 value={editForm.currency}
                                 onChange={e => setEditForm(f => ({ ...f, currency: e.target.value }))}>
                                 {CURRENCIES.map(c => <option key={c.code} value={c.code}>{c.label}</option>)}
@@ -941,7 +941,7 @@ export default function BookingsPage() {
                             </div>
                           </LabelRow>
                           <LabelRow label="Status">
-                            <select className={selectCls} style={{ colorScheme: "dark" }}
+                            <select className={selectCls} style={{ colorScheme: "light" }}
                               value={editForm.status} onChange={e => setEditForm(f => ({ ...f, status: e.target.value }))}>
                               <option value="pending">Pending</option>
                               <option value="confirmed">Confirmed</option>
@@ -950,14 +950,14 @@ export default function BookingsPage() {
                             </select>
                           </LabelRow>
                           <LabelRow label="Payment Status">
-                            <select className={selectCls} style={{ colorScheme: "dark" }}
+                            <select className={selectCls} style={{ colorScheme: "light" }}
                               value={editForm.paymentStatus} onChange={e => setEditForm(f => ({ ...f, paymentStatus: e.target.value }))}>
                               <option value="unpaid">Unpaid</option>
                               <option value="paid">Paid</option>
                             </select>
                           </LabelRow>
                           <LabelRow label="Payment Method">
-                            <select className={selectCls} style={{ colorScheme: "dark" }}
+                            <select className={selectCls} style={{ colorScheme: "light" }}
                               value={editForm.paymentMethod} onChange={e => setEditForm(f => ({ ...f, paymentMethod: e.target.value }))}>
                               {PAYMENT_METHODS.map(p => (
                                 <option key={p.value} value={p.value}>{p.label}</option>
@@ -971,11 +971,11 @@ export default function BookingsPage() {
                         </LabelRow>
                         <div className="flex gap-2 pt-1">
                           <button onClick={() => setEditingId(null)}
-                            className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 bg-white/5 border border-[#1e2140] px-3 py-1.5 rounded-lg hover:bg-white/10 transition-all">
+                            className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 bg-slate-100 border border-[#e4e7f2] px-3 py-1.5 rounded-lg hover:bg-slate-200 transition-all">
                             <X size={13} /> Cancel
                           </button>
                           <button onClick={() => handleSaveEdit(b)} disabled={editSaving}
-                            className="flex items-center gap-1.5 text-xs font-semibold text-purple-300 bg-purple-500/10 border border-purple-500/30 px-3 py-1.5 rounded-lg hover:bg-purple-500/20 transition-all">
+                            className="flex items-center gap-1.5 text-xs font-semibold text-purple-700 bg-purple-500/10 border border-purple-500/30 px-3 py-1.5 rounded-lg hover:bg-purple-500/20 transition-all">
                             <Save size={13} /> {editSaving ? "Saving..." : "Save Changes"}
                           </button>
                         </div>
@@ -988,19 +988,19 @@ export default function BookingsPage() {
                         {b.payment_status !== "paid" && (
                           confirmingPayment === b.id ? (
                             <>
-                              <span className="text-slate-400 text-xs">Payment received?</span>
+                              <span className="text-slate-600 text-xs">Payment received?</span>
                               <button onClick={() => confirmPayment(b)}
-                                className="flex items-center gap-1 text-xs font-semibold text-green-400 bg-green-500/10 border border-green-500/30 px-3 py-1.5 rounded-lg hover:bg-green-500/20 transition-all">
+                                className="flex items-center gap-1 text-xs font-semibold text-green-700 bg-green-500/10 border border-green-500/30 px-3 py-1.5 rounded-lg hover:bg-green-500/20 transition-all">
                                 <CheckCircle size={13} /> Yes
                               </button>
                               <button onClick={() => setConfirmingPayment(null)}
-                                className="flex items-center gap-1 text-xs font-semibold text-slate-400 bg-white/5 border border-[#1e2140] px-3 py-1.5 rounded-lg hover:bg-white/10 transition-all">
+                                className="flex items-center gap-1 text-xs font-semibold text-slate-600 bg-slate-100 border border-[#e4e7f2] px-3 py-1.5 rounded-lg hover:bg-slate-200 transition-all">
                                 <X size={13} /> No
                               </button>
                             </>
                           ) : (
                             <button onClick={() => setConfirmingPayment(b.id)}
-                              className="flex items-center gap-1.5 text-xs font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 rounded-lg hover:bg-amber-500/20 transition-all">
+                              className="flex items-center gap-1.5 text-xs font-semibold text-amber-600 bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 rounded-lg hover:bg-amber-500/20 transition-all">
                               <Wallet size={13} /> Payment Confirmed
                             </button>
                           )
@@ -1009,20 +1009,20 @@ export default function BookingsPage() {
                         {/* 2. Consultation Done — only available after the allotted time has passed */}
                         {isPastConsultation(b) && b.status !== "completed" && (
                           <button onClick={() => { if (confirm(`Mark consultation for ${b.clients?.name ?? "client"} as done?`)) markDone(b.id); }}
-                            className="flex items-center gap-1.5 text-xs font-semibold text-purple-400 bg-purple-500/10 border border-purple-500/30 px-3 py-1.5 rounded-lg hover:bg-purple-500/20 transition-all">
+                            className="flex items-center gap-1.5 text-xs font-semibold text-purple-700 bg-purple-500/10 border border-purple-500/30 px-3 py-1.5 rounded-lg hover:bg-purple-500/20 transition-all">
                             <CheckCircle size={13} /> Consultation Done
                           </button>
                         )}
 
                         {/* Utility: Edit */}
                         <button onClick={() => startEdit(b)}
-                          className="flex items-center gap-1.5 text-xs font-semibold text-slate-300 bg-white/5 border border-[#1e2140] px-3 py-1.5 rounded-lg hover:bg-white/10 transition-all">
+                          className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 border border-[#e4e7f2] px-3 py-1.5 rounded-lg hover:bg-slate-200 transition-all">
                           <Pencil size={13} /> Edit
                         </button>
 
                         {/* Utility: Delete */}
                         <button onClick={() => deleteBooking(b)}
-                          className="flex items-center gap-1.5 text-xs font-semibold text-red-400 bg-red-500/10 border border-red-500/30 px-3 py-1.5 rounded-lg hover:bg-red-500/20 transition-all">
+                          className="flex items-center gap-1.5 text-xs font-semibold text-red-600 bg-red-500/10 border border-red-500/30 px-3 py-1.5 rounded-lg hover:bg-red-500/20 transition-all">
                           <Trash2 size={13} /> Delete
                         </button>
 

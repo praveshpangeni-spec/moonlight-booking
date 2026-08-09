@@ -62,12 +62,12 @@ export default function SuccessScreen({ booking, lang }: Props) {
         <div className="text-4xl mb-4">🌟</div>
 
         {/* Title */}
-        <h1 className="text-3xl font-bold text-white mb-3">{t.confirmed}</h1>
-        <p className="text-slate-300 text-base mb-8 leading-relaxed">{t.subtitle}</p>
+        <h1 className="text-3xl font-bold text-slate-900 mb-3">{t.confirmed}</h1>
+        <p className="text-slate-700 text-base mb-8 leading-relaxed">{t.subtitle}</p>
 
         {/* Details card */}
         <div className="cosmic-card p-5 text-left mb-6">
-          <h3 className="text-slate-400 text-sm font-semibold uppercase tracking-wider mb-3">
+          <h3 className="text-slate-600 text-sm font-semibold uppercase tracking-wider mb-3">
             {t.details}
           </h3>
           <div className="space-y-2">
@@ -80,13 +80,13 @@ export default function SuccessScreen({ booking, lang }: Props) {
             ].map(({ label, value }) => (
               <div key={label} className="flex justify-between text-sm">
                 <span className="text-slate-500">{label}</span>
-                <span className="text-slate-200 font-medium">{value}</span>
+                <span className="text-slate-800 font-medium">{value}</span>
               </div>
             ))}
             {booking.familyMembers && booking.familyMembers.length > 0 && (
               <div className="flex justify-between text-sm">
                 <span className="text-slate-500">{t.familyMembers}</span>
-                <span className="text-slate-200 font-medium text-right">
+                <span className="text-slate-800 font-medium text-right">
                   {booking.familyMembers.map((m) => m.name).join(", ")}
                 </span>
               </div>
@@ -107,7 +107,7 @@ export default function SuccessScreen({ booking, lang }: Props) {
           {t.whatsapp}
         </a>
 
-        <p className="text-slate-600 text-xs">{t.note}</p>
+        <p className="text-slate-500 text-xs">{t.note}</p>
       </div>
     </div>
   );

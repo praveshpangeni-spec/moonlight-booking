@@ -20,7 +20,7 @@ export default function SubscriptionPage() {
 
   return (
     <div className="p-6 max-w-lg mx-auto">
-      <h1 className="text-2xl font-bold text-white mb-1">Subscription</h1>
+      <h1 className="text-2xl font-bold text-slate-900 mb-1">Subscription</h1>
       <p className="text-slate-500 text-sm mb-6">{biz.name}</p>
 
       <div className={`cosmic-card p-6 border-l-2 ${
@@ -29,12 +29,12 @@ export default function SubscriptionPage() {
       }`}>
         <div className="flex items-center gap-3 mb-5">
           {state === "active"
-            ? <BadgeCheck size={22} className="text-green-400" />
+            ? <BadgeCheck size={22} className="text-green-700" />
             : state === "renewing"
-              ? <CalendarClock size={22} className="text-amber-400" />
-              : <AlertTriangle size={22} className="text-red-400" />}
+              ? <CalendarClock size={22} className="text-amber-600" />
+              : <AlertTriangle size={22} className="text-red-600" />}
           <div>
-            <p className="text-white font-semibold capitalize">
+            <p className="text-slate-900 font-semibold capitalize">
               {state === "renewing" ? "Renewal due soon" : state === "overdue" ? "Payment overdue" : state}
             </p>
             <p className="text-slate-500 text-xs">Plan: {biz.plan || "flat"}</p>
@@ -44,24 +44,24 @@ export default function SubscriptionPage() {
         <div className="space-y-2 text-sm">
           <div className="flex justify-between">
             <span className="text-slate-500">Status</span>
-            <span className={state === "active" ? "text-green-400" : state === "renewing" ? "text-amber-400" : "text-red-400"}>
+            <span className={state === "active" ? "text-green-700" : state === "renewing" ? "text-amber-600" : "text-red-600"}>
               {biz.status}
             </span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-500">Valid until</span>
-            <span className="text-slate-200">{biz.valid_until || "—"}</span>
+            <span className="text-slate-800">{biz.valid_until || "—"}</span>
           </div>
           {daysLeft !== null && daysLeft >= 0 && (
             <div className="flex justify-between">
               <span className="text-slate-500">Days remaining</span>
-              <span className="text-slate-200">{daysLeft}</span>
+              <span className="text-slate-800">{daysLeft}</span>
             </div>
           )}
         </div>
       </div>
 
-      <p className="text-slate-600 text-xs mt-4">
+      <p className="text-slate-500 text-xs mt-4">
         To renew or for any billing questions, please contact the platform administrator.
       </p>
     </div>

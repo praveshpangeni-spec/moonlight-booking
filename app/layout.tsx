@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#05060f",
+  themeColor: "#f4f6fb",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -50,9 +50,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           position="top-center"
           toastOptions={{
             style: {
-              background: "#0d0f1f",
-              color: "#e2e8f0",
-              border: "1px solid #1e2140",
+              background: "#ffffff",
+              color: "#1e293b",
+              border: "1px solid #e4e7f2",
             },
             success: { iconTheme: { primary: "#f59e0b", secondary: "#000" } },
             error: { iconTheme: { primary: "#ef4444", secondary: "#fff" } },

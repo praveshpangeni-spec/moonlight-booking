@@ -213,19 +213,19 @@ export default function BirthDatePicker({ value, onChange, lang }: Props) {
   };
 
   const sel =
-    "bg-[#0a0b1a] border border-[#1e2140] rounded-xl px-3 py-2.5 text-slate-200 text-sm outline-none w-full appearance-none focus:border-purple-500 transition-all cursor-pointer";
+    "bg-[#f1f3fa] border border-[#e4e7f2] rounded-xl px-3 py-2.5 text-slate-800 text-sm outline-none w-full appearance-none focus:border-purple-500 transition-all cursor-pointer";
 
   return (
     <div className="space-y-2">
       {/* AD / BS toggle */}
-      <div className="flex gap-1 bg-[#0a0b1a] border border-[#1e2140] rounded-xl p-1 w-fit">
+      <div className="flex gap-1 bg-[#f1f3fa] border border-[#e4e7f2] rounded-xl p-1 w-fit">
         {(["BS", "AD"] as const).map((s) => (
           <button
             key={s}
             type="button"
             onClick={() => switchSystem(s)}
             className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition-all ${
-              system === s ? "bg-purple-600 text-white" : "text-slate-400 hover:text-slate-200"
+              system === s ? "bg-purple-600 text-white" : "text-slate-600 hover:text-slate-800"
             }`}
           >
             {s}

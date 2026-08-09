@@ -208,33 +208,33 @@ export default function AvailabilityPage() {
   return (
     <div className="p-6 max-w-3xl mx-auto">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-white">Availability</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Availability</h1>
         <button
           onClick={() => load(true)}
           disabled={refreshing}
-          className={`p-2 rounded-xl hover:bg-white/5 transition-all text-slate-400 hover:text-white ${refreshing ? "animate-spin text-purple-400" : ""}`}
+          className={`p-2 rounded-xl hover:bg-slate-100 transition-all text-slate-600 hover:text-slate-900 ${refreshing ? "animate-spin text-purple-700" : ""}`}
         >
           <RefreshCw size={17} />
         </button>
       </div>
 
       <div className="cosmic-card p-4 mb-6 flex flex-col sm:flex-row sm:items-center gap-3">
-        <div className="flex items-center gap-2 text-slate-400 shrink-0">
-          <Globe size={16} className="text-purple-400" />
+        <div className="flex items-center gap-2 text-slate-600 shrink-0">
+          <Globe size={16} className="text-purple-700" />
           <span className="text-sm">Admin timezone</span>
         </div>
         <select
           className="input-cosmic flex-1 text-sm"
           value={adminTz}
           onChange={e => setAdminTz(e.target.value)}
-          style={{ colorScheme: "dark" }}
+          style={{ colorScheme: "light" }}
         >
           {COMMON_TIMEZONES.map(tz => (
             <option key={tz.value} value={tz.value}>{tz.label}</option>
           ))}
         </select>
         {nowStr && (
-          <span className="text-amber-400 text-sm font-mono whitespace-nowrap">
+          <span className="text-amber-600 text-sm font-mono whitespace-nowrap">
             {fmt12(nowStr)} {tzAbbr}
           </span>
         )}
@@ -242,11 +242,11 @@ export default function AvailabilityPage() {
 
       {/* ── Add Window Form ── */}
       <div className="cosmic-card p-5 mb-6">
-        <h2 className="text-white font-semibold mb-4 flex items-center gap-2">
-          <Plus size={18} className="text-amber-400" /> Add Open Window
+        <h2 className="text-slate-900 font-semibold mb-4 flex items-center gap-2">
+          <Plus size={18} className="text-amber-600" /> Add Open Window
         </h2>
         <p className="text-slate-500 text-xs mb-3">
-          Enter times in <span className="text-purple-300">{tzAbbr}</span>. They will be stored as business time ({bizAbbr}).
+          Enter times in <span className="text-purple-700">{tzAbbr}</span>. They will be stored as business time ({bizAbbr}).
         </p>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
@@ -259,37 +259,37 @@ export default function AvailabilityPage() {
               className="input-cosmic"
               value={newDate}
               onChange={e => setNewDate(e.target.value)}
-              style={{ colorScheme: "dark" }}
+              style={{ colorScheme: "light" }}
               min={tomorrowIn(adminTz)}
             />
           </div>
           <div>
             <label className="text-slate-500 text-xs mb-1 block">Start ({tzAbbr})</label>
             <input type="time" className="input-cosmic" value={newStart}
-              onChange={e => setNewStart(e.target.value)} style={{ colorScheme: "dark" }} />
+              onChange={e => setNewStart(e.target.value)} style={{ colorScheme: "light" }} />
           </div>
           <div>
             <label className="text-slate-500 text-xs mb-1 block">End ({tzAbbr})</label>
             <input type="time" className="input-cosmic" value={newEnd}
-              onChange={e => setNewEnd(e.target.value)} style={{ colorScheme: "dark" }} />
+              onChange={e => setNewEnd(e.target.value)} style={{ colorScheme: "light" }} />
           </div>
         </div>
 
         {previewToronto && (
-          <div className="mb-3 px-3 py-2 rounded-xl bg-purple-500/10 border border-purple-500/20 text-xs text-slate-400">
+          <div className="mb-3 px-3 py-2 rounded-xl bg-purple-500/10 border border-purple-500/20 text-xs text-slate-600">
             Saves as business time:&nbsp;
-            <span className="text-purple-300 font-mono">
+            <span className="text-purple-700 font-mono">
               {previewToronto.start.date} &nbsp;{fmt12(previewToronto.start.time)} &ndash; {fmt12(previewToronto.end.time)} {bizAbbr}
             </span>
           </div>
         )}
 
         {/* ── Repeat toggle ── */}
-        <div className="border border-[#1e2140] rounded-xl p-3 mb-3">
+        <div className="border border-[#e4e7f2] rounded-xl p-3 mb-3">
           <button
             type="button"
             onClick={() => setRepeatEnabled(p => !p)}
-            className={`flex items-center gap-2 text-sm font-medium transition-colors ${repeatEnabled ? "text-amber-400" : "text-slate-400 hover:text-slate-200"}`}
+            className={`flex items-center gap-2 text-sm font-medium transition-colors ${repeatEnabled ? "text-amber-600" : "text-slate-600 hover:text-slate-800"}`}
           >
             <Repeat2 size={15} />
             Repeat on days of the week
@@ -302,7 +302,7 @@ export default function AvailabilityPage() {
             <div className="mt-3 space-y-3">
               {/* Day picker */}
               <div>
-                <p className="text-slate-600 text-xs mb-2">Repeat on</p>
+                <p className="text-slate-500 text-xs mb-2">Repeat on</p>
                 <div className="flex gap-1.5 flex-wrap">
                   {DAYS.map((day, i) => (
                     <button
@@ -312,7 +312,7 @@ export default function AvailabilityPage() {
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
                         repeatDays.has(i)
                           ? "bg-amber-500/20 border-amber-500 text-amber-300"
-                          : "border-[#2e3160] text-slate-500 hover:border-slate-500 hover:text-slate-300"
+                          : "border-[#d3d8ea] text-slate-500 hover:border-slate-500 hover:text-slate-700"
                       }`}
                     >
                       {day}
@@ -329,14 +329,14 @@ export default function AvailabilityPage() {
                   className="input-cosmic"
                   value={repeatUntil}
                   onChange={e => setRepeatUntil(e.target.value)}
-                  style={{ colorScheme: "dark" }}
+                  style={{ colorScheme: "light" }}
                   min={newDate}
                 />
               </div>
 
               {/* Count preview */}
               {repeatDateCount > 0 && (
-                <p className="text-amber-400 text-xs">
+                <p className="text-amber-600 text-xs">
                   Will add <span className="font-bold">{repeatDateCount}</span> window{repeatDateCount !== 1 ? "s" : ""}
                 </p>
               )}
@@ -349,7 +349,7 @@ export default function AvailabilityPage() {
           <input className="input-cosmic" placeholder="e.g. Morning sessions"
             value={newNote} onChange={e => setNewNote(e.target.value)} />
         </div>
-        {error && <p className="text-red-400 text-sm mb-3">{error}</p>}
+        {error && <p className="text-red-600 text-sm mb-3">{error}</p>}
         <button onClick={addSlot} disabled={saving} className="btn-gold px-6">
           {saving
             ? "Adding..."
@@ -363,18 +363,18 @@ export default function AvailabilityPage() {
         <div className="text-center text-slate-500 py-8">Loading...</div>
       ) : sortedDays.length === 0 ? (
         <div className="cosmic-card p-12 text-center">
-          <p className="text-slate-400 mb-2">No upcoming availability</p>
-          <p className="text-slate-600 text-sm">Add windows above so clients can book</p>
+          <p className="text-slate-600 mb-2">No upcoming availability</p>
+          <p className="text-slate-500 text-sm">Add windows above so clients can book</p>
         </div>
       ) : (
         <div className={refreshing ? "opacity-60 pointer-events-none transition-opacity" : "transition-opacity"}>
           {sortedDays.map(([displayDate, daySlots]) => (
             <div key={displayDate} className="mb-5">
-              <p className="text-purple-300 text-xs font-bold uppercase tracking-wider mb-2">
+              <p className="text-purple-700 text-xs font-bold uppercase tracking-wider mb-2">
                 {new Date(displayDate + "T12:00:00").toLocaleDateString("en-US", {
                   weekday: "long", month: "long", day: "numeric",
                 })}
-                <span className="text-slate-600 normal-case font-normal ml-2">({tzAbbr})</span>
+                <span className="text-slate-500 normal-case font-normal ml-2">({tzAbbr})</span>
               </p>
               <div className="space-y-2">
                 {daySlots.map(({ slot, displayStart, displayEnd }) => (
@@ -383,28 +383,28 @@ export default function AvailabilityPage() {
                     className={`cosmic-card p-4 flex items-center gap-4 ${slot.is_blocked ? "opacity-50" : ""}`}
                   >
                     <div className="flex-1">
-                      <p className="text-white font-semibold">
+                      <p className="text-slate-900 font-semibold">
                         {fmt12(displayStart)} &ndash; {fmt12(displayEnd)}
-                        <span className="text-slate-600 text-xs font-normal ml-2">{tzAbbr}</span>
+                        <span className="text-slate-500 text-xs font-normal ml-2">{tzAbbr}</span>
                       </p>
                       {!isTorontoTz && (
-                        <p className="text-slate-600 text-xs mt-0.5">
+                        <p className="text-slate-500 text-xs mt-0.5">
                           {fmt12(slot.start_time)} &ndash; {fmt12(slot.end_time)} {bizAbbr}
                         </p>
                       )}
                       {slot.note && <p className="text-slate-500 text-xs mt-0.5">{slot.note}</p>}
-                      {slot.is_blocked && <span className="text-red-400 text-xs font-bold">BLOCKED</span>}
+                      {slot.is_blocked && <span className="text-red-600 text-xs font-bold">BLOCKED</span>}
                     </div>
                     <button
                       onClick={() => toggleBlock(slot)}
-                      className="p-2 rounded-lg hover:bg-white/5 transition-all text-slate-400 hover:text-amber-400"
+                      className="p-2 rounded-lg hover:bg-slate-100 transition-all text-slate-600 hover:text-amber-600"
                       title={slot.is_blocked ? "Unblock" : "Block"}
                     >
                       {slot.is_blocked ? <Eye size={17} /> : <EyeOff size={17} />}
                     </button>
                     <button
                       onClick={() => deleteSlot(slot.id)}
-                      className="p-2 rounded-lg hover:bg-red-500/10 transition-all text-slate-400 hover:text-red-400"
+                      className="p-2 rounded-lg hover:bg-red-500/10 transition-all text-slate-600 hover:text-red-600"
                       title="Delete"
                     >
                       <Trash2 size={17} />

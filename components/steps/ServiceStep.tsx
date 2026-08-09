@@ -58,8 +58,8 @@ export default function ServiceStep({ booking, update, next, lang }: Props) {
 
   return (
     <div className="cosmic-card p-6">
-      <h2 className="text-xl font-semibold text-white mb-1">{t.title}</h2>
-      <p className="text-slate-400 text-sm mb-6">{t.subtitle}</p>
+      <h2 className="text-xl font-semibold text-slate-900 mb-1">{t.title}</h2>
+      <p className="text-slate-600 text-sm mb-6">{t.subtitle}</p>
 
       <div className="grid grid-cols-1 gap-3">
         {offered.map((info) => {
@@ -71,12 +71,12 @@ export default function ServiceStep({ booking, update, next, lang }: Props) {
               className={`flex items-center gap-4 p-4 rounded-xl border text-left transition-all duration-200 ${
                 selected
                   ? "border-purple-500 bg-purple-500/10"
-                  : "border-[#1e2140] hover:border-[#2e3160] hover:bg-white/5"
+                  : "border-[#e4e7f2] hover:border-[#d3d8ea] hover:bg-slate-100"
               }`}
             >
               <span className="text-2xl">{SERVICE_ICONS[info.key] || "🔮"}</span>
               <div className="flex-1 min-w-0">
-                <p className={`font-medium ${selected ? "text-purple-300" : "text-slate-200"}`}>
+                <p className={`font-medium ${selected ? "text-purple-700" : "text-slate-800"}`}>
                   {lang === "en" ? info.en : info.ne}
                 </p>
                 {lang === "ne" && (

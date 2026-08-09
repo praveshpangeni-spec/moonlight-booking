@@ -30,11 +30,11 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="min-h-screen bg-[#05060f] flex items-center justify-center px-4">
+    <div className="min-h-screen bg-[#f4f6fb] flex items-center justify-center px-4">
       <div className="w-full max-w-xs">
         <div className="text-center mb-10">
           <div className="text-4xl mb-4">✨</div>
-          <h1 className="text-lg font-semibold text-white tracking-wide">Sign in</h1>
+          <h1 className="text-lg font-semibold text-slate-900 tracking-wide">Sign in</h1>
         </div>
 
         <form onSubmit={login} className="space-y-3">
@@ -56,7 +56,7 @@ export default function AdminLogin() {
             autoComplete="current-password"
             required
           />
-          {error && <p className="text-red-400 text-xs px-1">{error}</p>}
+          {error && <p className="text-red-600 text-xs px-1">{error}</p>}
           <button type="submit" className="btn-gold w-full" disabled={loading}>
             {loading ? (
               <span className="flex items-center justify-center gap-2">
@@ -66,7 +66,7 @@ export default function AdminLogin() {
           </button>
         </form>
 
-        <p className="text-center text-slate-700 text-xs mt-10">
+        <p className="text-center text-slate-400 text-xs mt-10">
           Developed by Pravesh Pangeni
         </p>
       </div>

@@ -9,7 +9,7 @@ import { Plus, Trash2 } from "lucide-react";
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <label className="block text-slate-300 text-sm mb-1.5">{label}</label>
+      <label className="block text-slate-700 text-sm mb-1.5">{label}</label>
       {children}
     </div>
   );
@@ -60,15 +60,15 @@ function TimePicker({ value, onChange }: { value: string; onChange: (val: string
   };
 
   return (
-    <div className="flex items-center gap-2 bg-[#0a0b1a] border border-[#1e2140] rounded-xl px-3 py-2 focus-within:border-purple-500 transition-all">
+    <div className="flex items-center gap-2 bg-[#f1f3fa] border border-[#e4e7f2] rounded-xl px-3 py-2 focus-within:border-purple-500 transition-all">
       <input
-        className="w-10 bg-transparent text-center text-slate-200 text-lg font-semibold outline-none"
+        className="w-10 bg-transparent text-center text-slate-800 text-lg font-semibold outline-none"
         value={hour} onChange={(e) => handleHour(e.target.value)}
         placeholder="12" maxLength={2} inputMode="numeric"
       />
       <span className="text-slate-500 text-lg font-bold">:</span>
       <input
-        className="w-10 bg-transparent text-center text-slate-200 text-lg font-semibold outline-none"
+        className="w-10 bg-transparent text-center text-slate-800 text-lg font-semibold outline-none"
         value={minute} onChange={(e) => handleMinute(e.target.value)}
         onBlur={() => setMinute((m) => m ? m.padStart(2, "0") : "")}
         placeholder="00" maxLength={2} inputMode="numeric"
@@ -77,7 +77,7 @@ function TimePicker({ value, onChange }: { value: string; onChange: (val: string
         {["AM", "PM"].map((p) => (
           <button key={p} type="button" onClick={() => handlePeriod(p)}
             className={`px-2 py-1 rounded-lg text-xs font-bold transition-all ${
-              period === p ? "bg-purple-600 text-white" : "text-slate-500 hover:text-slate-300"
+              period === p ? "bg-purple-600 text-white" : "text-slate-500 hover:text-slate-700"
             }`}
           >
             {p}
@@ -116,11 +116,11 @@ function FamilyMemberCard({
   };
 
   return (
-    <div className="border border-[#1e2140] rounded-xl p-4 space-y-3 bg-white/2">
+    <div className="border border-[#e4e7f2] rounded-xl p-4 space-y-3 bg-slate-50">
       <div className="flex items-center justify-between">
-        <p className="text-purple-300 text-sm font-semibold">{t.title}</p>
+        <p className="text-purple-700 text-sm font-semibold">{t.title}</p>
         <button type="button" onClick={onRemove}
-          className="flex items-center gap-1 text-red-400 hover:text-red-300 text-xs transition-all">
+          className="flex items-center gap-1 text-red-600 hover:text-red-300 text-xs transition-all">
           <Trash2 size={13} /> {t.remove}
         </button>
       </div>
@@ -136,7 +136,7 @@ function FamilyMemberCard({
           lang={lang}
           onChange={(adDate, label) => { onChange({ ...member, birthDate: adDate }); setBirthDateLabel(label); }}
         />
-        {birthDateLabel && <p className="text-purple-300 text-xs mt-1">✓ {birthDateLabel}</p>}
+        {birthDateLabel && <p className="text-purple-700 text-xs mt-1">✓ {birthDateLabel}</p>}
       </Field>
 
       <Field label={t.birthTime}>
@@ -154,8 +154,8 @@ function FamilyMemberCard({
             <button key={val} type="button" onClick={() => onChange({ ...member, gender: val })}
               className={`flex-1 py-2 px-3 rounded-xl border text-sm transition-all ${
                 member.gender === val
-                  ? "border-purple-500 bg-purple-500/10 text-purple-300"
-                  : "border-[#1e2140] text-slate-400 hover:border-[#2e3160]"
+                  ? "border-purple-500 bg-purple-500/10 text-purple-700"
+                  : "border-[#e4e7f2] text-slate-600 hover:border-[#d3d8ea]"
               }`}
             >
               {label}
@@ -303,8 +303,8 @@ export default function ClientInfoStep({ booking, update, next, back, lang }: Pr
 
   return (
     <div className="cosmic-card p-6">
-      <h2 className="text-xl font-semibold text-white mb-1">{t.title}</h2>
-      <p className="text-slate-400 text-sm mb-6">{t.subtitle}</p>
+      <h2 className="text-xl font-semibold text-slate-900 mb-1">{t.title}</h2>
+      <p className="text-slate-600 text-sm mb-6">{t.subtitle}</p>
 
       <div className="space-y-4">
         <Field label={t.name}>
@@ -338,11 +338,11 @@ export default function ClientInfoStep({ booking, update, next, back, lang }: Pr
                 inputMode="numeric"
               />
               {digits.length >= 6 && (
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-green-400 text-sm">✓</span>
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-green-700 text-sm">✓</span>
               )}
             </div>
           </div>
-          <p className="text-slate-600 text-xs mt-1">{countryCode}{digits || "—"}</p>
+          <p className="text-slate-500 text-xs mt-1">{countryCode}{digits || "—"}</p>
         </Field>
 
         <Field label={t.birthDate}>
@@ -351,7 +351,7 @@ export default function ClientInfoStep({ booking, update, next, back, lang }: Pr
             onChange={(adDate, label) => { setBirthDate(adDate); setBirthDateLabel(label); }}
             lang={lang}
           />
-          {birthDateLabel && <p className="text-purple-300 text-xs mt-1">✓ {birthDateLabel}</p>}
+          {birthDateLabel && <p className="text-purple-700 text-xs mt-1">✓ {birthDateLabel}</p>}
         </Field>
 
         <Field label={t.birthTime}>
@@ -378,7 +378,7 @@ export default function ClientInfoStep({ booking, update, next, back, lang }: Pr
             />
             <select
               className="input-cosmic w-full"
-              style={{ colorScheme: "dark", background: "#0a0b1a" }}
+              style={{ colorScheme: "light", background: "#f1f3fa" }}
               value={country}
               onChange={(e) => setCountry(e.target.value)}
             >
@@ -397,8 +397,8 @@ export default function ClientInfoStep({ booking, update, next, back, lang }: Pr
               <button key={val} onClick={() => setGender(val)}
                 className={`flex-1 py-2 px-3 rounded-xl border text-sm transition-all ${
                   gender === val
-                    ? "border-purple-500 bg-purple-500/10 text-purple-300"
-                    : "border-[#1e2140] text-slate-400 hover:border-[#2e3160]"
+                    ? "border-purple-500 bg-purple-500/10 text-purple-700"
+                    : "border-[#e4e7f2] text-slate-600 hover:border-[#d3d8ea]"
                 }`}
               >
                 {label}
@@ -419,7 +419,7 @@ export default function ClientInfoStep({ booking, update, next, back, lang }: Pr
 
         {/* Family members — same session, own birth details. "Add" stays last. */}
         {familyMembers.length > 0 && (
-          <div className="space-y-3 pt-2 border-t border-[#1e2140]">
+          <div className="space-y-3 pt-2 border-t border-[#e4e7f2]">
             {familyMembers.map((m, i) => (
               <FamilyMemberCard
                 key={i}
@@ -438,7 +438,7 @@ export default function ClientInfoStep({ booking, update, next, back, lang }: Pr
             <p className="text-slate-500 text-xs mb-2">{t.familyHint}</p>
           )}
           <button type="button" onClick={addFamilyMember}
-            className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl border border-dashed border-[#2e3160] text-purple-300 text-sm font-medium hover:border-purple-500/50 hover:bg-purple-500/5 transition-all">
+            className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl border border-dashed border-[#d3d8ea] text-purple-700 text-sm font-medium hover:border-purple-500/50 hover:bg-purple-500/5 transition-all">
             <Plus size={15} /> {t.addFamily}
           </button>
         </div>

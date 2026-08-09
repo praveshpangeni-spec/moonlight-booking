@@ -121,7 +121,7 @@ export default function PaymentsPage() {
 
   return (
     <div className="p-6 max-w-4xl mx-auto">
-      <h1 className="text-2xl font-bold text-white mb-6">Payments</h1>
+      <h1 className="text-2xl font-bold text-slate-900 mb-6">Payments</h1>
 
       {/* Range tabs */}
       <div className="flex gap-2 mb-5 overflow-x-auto pb-1">
@@ -130,7 +130,7 @@ export default function PaymentsPage() {
             key={key}
             onClick={() => setRange(key)}
             className={`px-4 py-1.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${
-              range === key ? "bg-purple-600 text-white" : "bg-[#0d0f1f] border border-[#1e2140] text-slate-400 hover:text-slate-200"
+              range === key ? "bg-purple-600 text-white" : "bg-[#ffffff] border border-[#e4e7f2] text-slate-600 hover:text-slate-800"
             }`}
           >
             {label}
@@ -142,42 +142,42 @@ export default function PaymentsPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         <div className="cosmic-card p-4 border-l-2 border-l-green-500">
           <p className="text-slate-500 text-xs mb-1">Collected</p>
-          <p className="text-green-400 text-xl font-bold">NPR {collected.NPR.toLocaleString()}</p>
+          <p className="text-green-700 text-xl font-bold">NPR {collected.NPR.toLocaleString()}</p>
           {extraCurrencies.map(c => (
-            <p key={c} className="text-green-400 text-xl font-bold">{formatMoney(collected[c], c)}</p>
+            <p key={c} className="text-green-700 text-xl font-bold">{formatMoney(collected[c], c)}</p>
           ))}
-          <p className="text-slate-600 text-xs mt-0.5">{paidCount} session{paidCount !== 1 ? "s" : ""}</p>
+          <p className="text-slate-500 text-xs mt-0.5">{paidCount} session{paidCount !== 1 ? "s" : ""}</p>
         </div>
         <div className="cosmic-card p-4 border-l-2 border-l-red-500">
           <p className="text-slate-500 text-xs mb-1">Pending</p>
-          <p className="text-red-400 text-xl font-bold">NPR {pending.NPR.toLocaleString()}</p>
+          <p className="text-red-600 text-xl font-bold">NPR {pending.NPR.toLocaleString()}</p>
           {extraCurrencies.map(c => (
-            <p key={c} className="text-red-400 text-xl font-bold">{formatMoney(pending[c], c)}</p>
+            <p key={c} className="text-red-600 text-xl font-bold">{formatMoney(pending[c], c)}</p>
           ))}
-          <p className="text-slate-600 text-xs mt-0.5">{unpaidCount} session{unpaidCount !== 1 ? "s" : ""}</p>
+          <p className="text-slate-500 text-xs mt-0.5">{unpaidCount} session{unpaidCount !== 1 ? "s" : ""}</p>
         </div>
         <div className="cosmic-card p-4 border-l-2 border-l-amber-500">
           <p className="text-slate-500 text-xs mb-1">Total Expected</p>
-          <p className="text-amber-400 text-xl font-bold">NPR {(collected.NPR + pending.NPR).toLocaleString()}</p>
+          <p className="text-amber-600 text-xl font-bold">NPR {(collected.NPR + pending.NPR).toLocaleString()}</p>
           {extraCurrencies.map(c => (
-            <p key={c} className="text-amber-400 text-xl font-bold">{formatMoney(collected[c] + pending[c], c)}</p>
+            <p key={c} className="text-amber-600 text-xl font-bold">{formatMoney(collected[c] + pending[c], c)}</p>
           ))}
-          <p className="text-slate-600 text-xs mt-0.5">{filtered.length} total</p>
+          <p className="text-slate-500 text-xs mt-0.5">{filtered.length} total</p>
         </div>
         <div className="cosmic-card p-4 border-l-2 border-l-purple-500">
           <p className="text-slate-500 text-xs mb-1">Collection Rate</p>
-          <p className="text-purple-300 text-2xl font-bold">
+          <p className="text-purple-700 text-2xl font-bold">
             {filtered.length > 0 ? Math.round((paidCount / filtered.length) * 100) : 0}%
           </p>
-          <p className="text-slate-600 text-xs mt-0.5">paid on time</p>
+          <p className="text-slate-500 text-xs mt-0.5">paid on time</p>
         </div>
       </div>
 
       {/* Search */}
-      <div className="flex items-center gap-2 bg-[#0d0f1f] border border-[#1e2140] rounded-xl px-4 py-2.5 mb-4">
+      <div className="flex items-center gap-2 bg-[#ffffff] border border-[#e4e7f2] rounded-xl px-4 py-2.5 mb-4">
         <Search size={16} className="text-slate-500" />
         <input
-          className="bg-transparent flex-1 text-slate-200 text-sm outline-none placeholder:text-slate-600"
+          className="bg-transparent flex-1 text-slate-800 text-sm outline-none placeholder:text-slate-500"
           placeholder="Search by name or phone..."
           value={search}
           onChange={e => setSearch(e.target.value)}
@@ -201,14 +201,14 @@ export default function PaymentsPage() {
                   isPaid ? "bg-green-500/20" : "bg-red-500/20"
                 }`}>
                   {isPaid
-                    ? <CheckCircle size={17} className="text-green-400" />
-                    : <Clock size={17} className="text-red-400" />
+                    ? <CheckCircle size={17} className="text-green-700" />
+                    : <Clock size={17} className="text-red-600" />
                   }
                 </div>
 
                 {/* Info */}
                 <div className="flex-1 min-w-0">
-                  <p className="text-white font-semibold truncate">{p.clients?.name || "—"}</p>
+                  <p className="text-slate-900 font-semibold truncate">{p.clients?.name || "—"}</p>
                   <p className="text-slate-500 text-xs">
                     {format(new Date(p.date), "MMM d, yyyy")} · {fmt12(p.start_time)} · {service?.ne || p.service_type}
                   </p>
@@ -217,15 +217,15 @@ export default function PaymentsPage() {
                 {/* Amount + action */}
                 <div className="flex items-center gap-3 shrink-0">
                   <div className="text-right">
-                    <p className="text-amber-400 font-bold text-sm">{formatMoney(p.amount, p.currency)}</p>
-                    <span className={`text-xs font-medium ${isPaid ? "text-green-400" : "text-red-400"}`}>
+                    <p className="text-amber-600 font-bold text-sm">{formatMoney(p.amount, p.currency)}</p>
+                    <span className={`text-xs font-medium ${isPaid ? "text-green-700" : "text-red-600"}`}>
                       {isPaid ? "paid" : "unpaid"}
                     </span>
                   </div>
                   {!isPaid && (
                     <button
                       onClick={() => markPaid(p.id)}
-                      className="flex items-center gap-1.5 text-xs font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 rounded-lg hover:bg-amber-500/20 transition-all"
+                      className="flex items-center gap-1.5 text-xs font-semibold text-amber-600 bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 rounded-lg hover:bg-amber-500/20 transition-all"
                     >
                       <Wallet size={13} /> Mark Paid
                     </button>

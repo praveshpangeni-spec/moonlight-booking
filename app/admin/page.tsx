@@ -33,10 +33,10 @@ function addDays(dateStr: string, n: number): string {
 }
 
 const STATUS_COLOR: Record<string, string> = {
-  pending:   "bg-amber-500/20 text-amber-400",
-  confirmed: "bg-green-500/20 text-green-400",
-  completed: "bg-slate-500/20 text-slate-400",
-  cancelled: "bg-red-500/20 text-red-400",
+  pending:   "bg-amber-500/20 text-amber-600",
+  confirmed: "bg-green-500/20 text-green-700",
+  completed: "bg-slate-500/20 text-slate-600",
+  cancelled: "bg-red-500/20 text-red-600",
 };
 
 export default function AdminDashboard() {
@@ -108,12 +108,13 @@ export default function AdminDashboard() {
     return { dateStr, dayLabel, dateLabel, isToday: i === 0 };
   });
 
-  // Group by date
+  // Group by date, earliest scheduled time first within each day
   const byDate: Record<string, Booking[]> = {};
   for (const b of weekBookings) {
     if (!byDate[b.date]) byDate[b.date] = [];
     byDate[b.date].push(b);
   }
+  for (const d in byDate) byDate[d].sort((a, b) => a.start_time.localeCompare(b.start_time));
 
   const amtDisplay = (b: Booking) =>
     formatMoney(b.amount, b.currency || (b.payment_method === "paypal" ? "USD" : "NPR"));
@@ -123,10 +124,10 @@ export default function AdminDashboard() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-white">Dashboard</h1>
+          <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
           <p className="text-slate-500 text-sm">{format(new Date(), "EEEE, MMMM d, yyyy")}</p>
         </div>
-        <button onClick={load} className="text-slate-400 hover:text-white transition-colors p-2 rounded-xl hover:bg-white/5">
+        <button onClick={load} className="text-slate-600 hover:text-slate-900 transition-colors p-2 rounded-xl hover:bg-slate-100">
           <RefreshCw size={18} />
         </button>
       </div>
@@ -144,8 +145,8 @@ export default function AdminDashboard() {
           }`}>
             <p className="text-slate-500 text-xs mb-1">{label}</p>
             <p className={`text-3xl font-bold ${
-              color === "purple" ? "text-purple-300" :
-              color === "amber"  ? "text-amber-400"  : "text-red-400"
+              color === "purple" ? "text-purple-700" :
+              color === "amber"  ? "text-amber-600"  : "text-red-600"
             }`}>{value}</p>
           </div>
         ))}
@@ -153,8 +154,8 @@ export default function AdminDashboard() {
 
       {/* Week schedule */}
       <div className="flex items-center gap-2 mb-5">
-        <CalendarDays size={18} className="text-amber-400" />
-        <h2 className="text-lg font-semibold text-white">This Week</h2>
+        <CalendarDays size={18} className="text-amber-600" />
+        <h2 className="text-lg font-semibold text-slate-900">This Week</h2>
       </div>
 
       {loading ? (
@@ -167,55 +168,55 @@ export default function AdminDashboard() {
               <div key={dateStr} className={`cosmic-card overflow-hidden ${isToday ? "border border-purple-500/40" : ""}`}>
                 {/* Day header */}
                 <div className={`flex items-center justify-between px-4 py-3 ${
-                  isToday ? "bg-purple-500/10" : "bg-white/2"
+                  isToday ? "bg-purple-500/10" : "bg-slate-50"
                 }`}>
                   <div className="flex items-center gap-3">
-                    <span className={`font-bold text-sm ${isToday ? "text-purple-300" : "text-slate-300"}`}>
+                    <span className={`font-bold text-sm ${isToday ? "text-purple-700" : "text-slate-700"}`}>
                       {dayLabel}
                     </span>
-                    <span className="text-slate-600 text-xs">{dateLabel}</span>
+                    <span className="text-slate-500 text-xs">{dateLabel}</span>
                   </div>
                   {dayBookings.length > 0 ? (
                     <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-                      isToday ? "bg-purple-500/20 text-purple-300" : "bg-white/10 text-slate-400"
+                      isToday ? "bg-purple-500/20 text-purple-700" : "bg-slate-200 text-slate-600"
                     }`}>
                       {dayBookings.length} session{dayBookings.length !== 1 ? "s" : ""}
                     </span>
                   ) : (
-                    <span className="text-slate-700 text-xs">free</span>
+                    <span className="text-slate-400 text-xs">free</span>
                   )}
                 </div>
 
                 {/* Bookings */}
                 {dayBookings.length > 0 && (
-                  <div className="divide-y divide-[#1e2140]">
+                  <div className="divide-y divide-[#e4e7f2]">
                     {dayBookings.map((b) => {
                       const service = SERVICE_LABELS[b.service_type as keyof typeof SERVICE_LABELS];
                       return (
-                        <div key={b.id} className="flex items-center gap-2 px-3 py-3 hover:bg-white/2 transition-all cursor-pointer" onClick={() => setDetail(b)}>
+                        <div key={b.id} className="flex items-center gap-2 px-3 py-3 hover:bg-slate-50 transition-all cursor-pointer" onClick={() => setDetail(b)}>
                           {/* Time */}
                           <div className="min-w-[80px] shrink-0 leading-tight">
-                            <p className="text-white font-bold text-xs">{tzFmt12(b.start_time)} <span className="text-slate-500 font-normal">{bizAbbr}</span></p>
+                            <p className="text-slate-900 font-bold text-xs">{tzFmt12(b.start_time)} <span className="text-slate-500 font-normal">{bizAbbr}</span></p>
                             {biz.timezone !== "Asia/Kathmandu" && (
-                              <p className="text-amber-400/80 text-[11px]">{tzFmt12(tzToTz(b.date, b.start_time, biz.timezone, "Asia/Kathmandu").time)} <span className="text-slate-500">NPT</span></p>
+                              <p className="text-amber-600/80 text-[11px]">{tzFmt12(tzToTz(b.date, b.start_time, biz.timezone, "Asia/Kathmandu").time)} <span className="text-slate-500">NPT</span></p>
                             )}
-                            <p className="text-slate-600 text-[11px]">{b.duration_minutes} min</p>
+                            <p className="text-slate-500 text-[11px]">{b.duration_minutes} min</p>
                           </div>
 
                           {/* Client + service */}
                           <div className="flex-1 min-w-0">
-                            <p className="text-slate-200 font-semibold text-sm leading-tight break-words">{b.clients?.name || "—"}</p>
+                            <p className="text-slate-800 font-semibold text-sm leading-tight break-words">{b.clients?.name || "—"}</p>
                             <p className="text-slate-500 text-[11px] truncate">{service?.en || b.service_type}</p>
                           </div>
 
                           {/* Amount + status badges (pushed right) */}
                           <div className="flex flex-col items-end gap-0.5 shrink-0 ml-auto">
-                            <span className="text-amber-400 text-xs font-bold whitespace-nowrap">{amtDisplay(b)}</span>
+                            <span className="text-amber-600 text-xs font-bold whitespace-nowrap">{amtDisplay(b)}</span>
                             <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${STATUS_COLOR[b.status] || STATUS_COLOR.pending}`}>
                               {b.status}
                             </span>
                             <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${
-                              b.payment_status === "paid" ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"
+                              b.payment_status === "paid" ? "bg-green-500/20 text-green-700" : "bg-red-500/20 text-red-600"
                             }`}>
                               {b.payment_status}
                             </span>
@@ -225,7 +226,7 @@ export default function AdminDashboard() {
                           {b.clients?.phone && (
                             <button
                               onClick={(e) => { e.stopPropagation(); wa(b); }}
-                              className="shrink-0 p-1.5 rounded-lg text-slate-500 hover:text-green-400 hover:bg-green-500/10 transition-all"
+                              className="shrink-0 p-1.5 rounded-lg text-slate-500 hover:text-green-700 hover:bg-green-500/10 transition-all"
                               title="WhatsApp"
                             >
                               <MessageCircle size={14} />
@@ -245,12 +246,12 @@ export default function AdminDashboard() {
       {/* Booking detail modal */}
       {detail && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-5"
-          style={{ background: "rgba(5,6,15,0.85)", backdropFilter: "blur(6px)" }}
+          style={{ background: "rgba(15,23,42,0.35)", backdropFilter: "blur(6px)" }}
           onClick={() => setDetail(null)}>
           <div className="cosmic-card p-5 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-white font-bold">{detail.clients?.name || "Booking"}</h3>
-              <button onClick={() => setDetail(null)} className="text-slate-500 hover:text-white text-xl leading-none">×</button>
+              <h3 className="text-slate-900 font-bold">{detail.clients?.name || "Booking"}</h3>
+              <button onClick={() => setDetail(null)} className="text-slate-500 hover:text-slate-900 text-xl leading-none">×</button>
             </div>
             <div className="space-y-2 text-sm">
               {([
@@ -269,7 +270,7 @@ export default function AdminDashboard() {
               ] as [string, string | null | undefined][]).filter(([, v]) => v).map(([label, v]) => (
                 <div key={label} className="flex justify-between gap-3">
                   <span className="text-slate-500">{label}</span>
-                  <span className="text-slate-200 text-right">{v}</span>
+                  <span className="text-slate-800 text-right">{v}</span>
                 </div>
               ))}
             </div>

@@ -8,14 +8,14 @@ import { Plus, Save, Trash2, Upload } from "lucide-react";
 // Owner self-service setup: their services (product list) and payment details
 // (eSewa number + QR, PayPal link, bank, WhatsApp, international amounts).
 
-const inputCls = "w-full bg-[#0a0b1a] border border-[#1e2140] rounded-xl px-3 py-2 text-slate-200 text-sm outline-none focus:border-purple-500 transition-all";
+const inputCls = "w-full bg-[#f1f3fa] border border-[#e4e7f2] rounded-xl px-3 py-2 text-slate-800 text-sm outline-none focus:border-purple-500 transition-all";
 
 function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
     <div>
       <label className="text-slate-500 text-xs mb-1 block">{label}</label>
       {children}
-      {hint && <p className="text-slate-700 text-[11px] mt-1">{hint}</p>}
+      {hint && <p className="text-slate-400 text-[11px] mt-1">{hint}</p>}
     </div>
   );
 }
@@ -128,44 +128,44 @@ export default function SetupPage() {
 
   return (
     <div className="p-6 max-w-3xl mx-auto">
-      <h1 className="text-2xl font-bold text-white mb-1">Setup</h1>
+      <h1 className="text-2xl font-bold text-slate-900 mb-1">Setup</h1>
       <p className="text-slate-500 text-sm mb-6">Your services and payment details — shown on your booking page</p>
 
-      {error && <p className="text-red-400 text-sm mb-4">{error}</p>}
-      {notice && <p className="text-green-400 text-sm mb-4">{notice}</p>}
+      {error && <p className="text-red-600 text-sm mb-4">{error}</p>}
+      {notice && <p className="text-green-700 text-sm mb-4">{notice}</p>}
 
       {/* ── Services ── */}
       <div className="cosmic-card p-5 mb-6">
-        <h2 className="text-white font-semibold mb-4">Services</h2>
+        <h2 className="text-slate-900 font-semibold mb-4">Services</h2>
         <div className="space-y-2">
           {services.map(s => <SvcRow key={s.id} svc={s} busy={busy} onSave={saveService} onDelete={() => deleteService(s)} />)}
 
           {/* add */}
-          <div className="bg-[#0a0b1a] rounded-xl p-3">
-            <p className="text-slate-600 text-[11px] mb-2">Add a new service</p>
+          <div className="bg-[#f1f3fa] rounded-xl p-3">
+            <p className="text-slate-500 text-[11px] mb-2">Add a new service</p>
             <div className="flex flex-wrap items-end gap-2">
               <div className="flex-1 min-w-[140px]">
-                <label className="text-slate-600 text-[10px] block">Name (English)</label>
+                <label className="text-slate-500 text-[10px] block">Name (English)</label>
                 <input className={inputCls} placeholder="e.g. Tarot Reading" value={newSvc.name_en}
                   onChange={e => setNewSvc(v => ({ ...v, name_en: e.target.value }))} />
               </div>
               <div className="flex-1 min-w-[120px]">
-                <label className="text-slate-600 text-[10px] block">Name (नेपाली, optional)</label>
+                <label className="text-slate-500 text-[10px] block">Name (नेपाली, optional)</label>
                 <input className={inputCls} value={newSvc.name_ne}
                   onChange={e => setNewSvc(v => ({ ...v, name_ne: e.target.value }))} />
               </div>
               <div className="w-20">
-                <label className="text-slate-600 text-[10px] block">Minutes</label>
+                <label className="text-slate-500 text-[10px] block">Minutes</label>
                 <input className={inputCls} type="number" value={newSvc.duration_minutes}
                   onChange={e => setNewSvc(v => ({ ...v, duration_minutes: parseInt(e.target.value) || 60 }))} />
               </div>
               <div className="w-24">
-                <label className="text-slate-600 text-[10px] block">Price ({biz.currency})</label>
+                <label className="text-slate-500 text-[10px] block">Price ({biz.currency})</label>
                 <input className={inputCls} type="number" value={newSvc.price}
                   onChange={e => setNewSvc(v => ({ ...v, price: parseInt(e.target.value) || 0 }))} />
               </div>
               <button onClick={addService} disabled={busy || !newSvc.name_en.trim()}
-                className="flex items-center gap-1 text-xs font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-3 py-2 rounded-lg hover:bg-amber-500/20 transition-all disabled:opacity-40">
+                className="flex items-center gap-1 text-xs font-semibold text-amber-600 bg-amber-500/10 border border-amber-500/30 px-3 py-2 rounded-lg hover:bg-amber-500/20 transition-all disabled:opacity-40">
                 <Plus size={13} /> Add
               </button>
             </div>
@@ -175,7 +175,7 @@ export default function SetupPage() {
 
       {/* ── Payments ── */}
       <div className="cosmic-card p-5">
-        <h2 className="text-white font-semibold mb-4">Payment Details</h2>
+        <h2 className="text-slate-900 font-semibold mb-4">Payment Details</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
           <Field label="eSewa ID / Number">
             <input className={inputCls} value={settings.esewa_id ?? ""}
@@ -213,7 +213,7 @@ export default function SetupPage() {
                 <img src={settings.esewa_qr_url} alt="eSewa QR" width={110} height={110} className="rounded-lg" />
               </div>
             ) : (
-              <div className="w-[110px] h-[110px] rounded-xl border border-dashed border-[#2e3160] flex items-center justify-center text-slate-700 text-xs text-center px-2">
+              <div className="w-[110px] h-[110px] rounded-xl border border-dashed border-[#d3d8ea] flex items-center justify-center text-slate-400 text-xs text-center px-2">
                 No QR uploaded
               </div>
             )}
@@ -221,12 +221,12 @@ export default function SetupPage() {
               <input ref={fileRef} type="file" accept="image/*" className="hidden"
                 onChange={e => onQrFile(e.target.files?.[0])} />
               <button onClick={() => fileRef.current?.click()} disabled={busy}
-                className="flex items-center gap-1.5 text-xs font-semibold text-purple-300 bg-purple-500/10 border border-purple-500/30 px-3 py-1.5 rounded-lg hover:bg-purple-500/20 transition-all">
+                className="flex items-center gap-1.5 text-xs font-semibold text-purple-700 bg-purple-500/10 border border-purple-500/30 px-3 py-1.5 rounded-lg hover:bg-purple-500/20 transition-all">
                 <Upload size={13} /> {settings.esewa_qr_url ? "Replace QR" : "Upload QR"}
               </button>
               {settings.esewa_qr_url && (
                 <button onClick={removeQr} disabled={busy}
-                  className="flex items-center gap-1.5 text-xs font-semibold text-red-400 bg-red-500/10 border border-red-500/30 px-3 py-1.5 rounded-lg hover:bg-red-500/20 transition-all">
+                  className="flex items-center gap-1.5 text-xs font-semibold text-red-600 bg-red-500/10 border border-red-500/30 px-3 py-1.5 rounded-lg hover:bg-red-500/20 transition-all">
                   <Trash2 size={13} /> Remove
                 </button>
               )}
@@ -249,7 +249,7 @@ function SvcRow({ svc, busy, onSave, onDelete }: {
   const [s, setS] = useState(svc);
   useEffect(() => { setS(svc); }, [svc]);
   return (
-    <div className="flex flex-wrap items-center gap-2 bg-[#0a0b1a] rounded-xl p-3">
+    <div className="flex flex-wrap items-center gap-2 bg-[#f1f3fa] rounded-xl p-3">
       <input className={`${inputCls} flex-1 min-w-[130px]`} value={s.name_en}
         onChange={e => setS(v => ({ ...v, name_en: e.target.value }))} />
       <input className={`${inputCls} flex-1 min-w-[110px]`} placeholder="नेपाली नाम" value={s.name_ne ?? ""}
@@ -258,17 +258,17 @@ function SvcRow({ svc, busy, onSave, onDelete }: {
         onChange={e => setS(v => ({ ...v, duration_minutes: parseInt(e.target.value) || 60 }))} />
       <input className={`${inputCls} w-24`} type="number" title="price" value={s.price}
         onChange={e => setS(v => ({ ...v, price: parseInt(e.target.value) || 0 }))} />
-      <label className="flex items-center gap-1 text-xs text-slate-400">
+      <label className="flex items-center gap-1 text-xs text-slate-600">
         <input type="checkbox" checked={s.active}
           onChange={e => setS(v => ({ ...v, active: e.target.checked }))} />
         active
       </label>
       <button onClick={() => onSave(s)} disabled={busy}
-        className="p-1.5 rounded-lg text-purple-400 hover:bg-purple-500/10 transition-all" title="Save">
+        className="p-1.5 rounded-lg text-purple-700 hover:bg-purple-500/10 transition-all" title="Save">
         <Save size={14} />
       </button>
       <button onClick={onDelete} disabled={busy}
-        className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 transition-all" title="Delete">
+        className="p-1.5 rounded-lg text-red-600 hover:bg-red-500/10 transition-all" title="Delete">
         <Trash2 size={14} />
       </button>
     </div>

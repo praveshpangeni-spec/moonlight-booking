@@ -14,7 +14,7 @@ const TZS = [
   { value: "America/Denver", label: "Denver (MT)" },
 ];
 
-const inputCls = "w-full bg-[#0a0b1a] border border-[#1e2140] rounded-xl px-3 py-2 text-slate-200 text-sm outline-none focus:border-purple-500 transition-all";
+const inputCls = "w-full bg-[#f1f3fa] border border-[#e4e7f2] rounded-xl px-3 py-2 text-slate-800 text-sm outline-none focus:border-purple-500 transition-all";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -117,26 +117,26 @@ export default function SuperBusinessesPage() {
     <div className="p-6 max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-white">Businesses</h1>
+          <h1 className="text-2xl font-bold text-slate-900">Businesses</h1>
           <p className="text-slate-500 text-sm">Owners manage their own services & payments in their admin&apos;s Setup tab</p>
         </div>
         <button
           onClick={() => setShowAdd(p => !p)}
           className={`flex items-center gap-2 text-sm font-semibold px-4 py-2 rounded-xl border transition-all ${
-            showAdd ? "border-purple-500 bg-purple-500/10 text-purple-300" : "border-[#1e2140] text-slate-300 hover:border-purple-500/40"
+            showAdd ? "border-purple-500 bg-purple-500/10 text-purple-700" : "border-[#e4e7f2] text-slate-700 hover:border-purple-500/40"
           }`}
         >
           <Plus size={15} /> Add Business
         </button>
       </div>
 
-      {error && <p className="text-red-400 text-sm mb-4">{error}</p>}
-      {notice && <p className="text-green-400 text-sm mb-4">{notice}</p>}
+      {error && <p className="text-red-600 text-sm mb-4">{error}</p>}
+      {notice && <p className="text-green-700 text-sm mb-4">{notice}</p>}
 
       {/* ── Add business ── */}
       {showAdd && (
         <div className="cosmic-card p-5 mb-6">
-          <h2 className="text-white font-semibold mb-4">New Business</h2>
+          <h2 className="text-slate-900 font-semibold mb-4">New Business</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
             <Field label="Business Name *">
               <input className={inputCls} value={form.name}
@@ -147,13 +147,13 @@ export default function SuperBusinessesPage() {
                 onChange={e => setForm(f => ({ ...f, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") }))} />
             </Field>
             <Field label="Time Zone">
-              <select className={inputCls} style={{ colorScheme: "dark" }} value={form.timezone}
+              <select className={inputCls} style={{ colorScheme: "light" }} value={form.timezone}
                 onChange={e => setForm(f => ({ ...f, timezone: e.target.value }))}>
                 {TZS.map(z => <option key={z.value} value={z.value}>{z.label}</option>)}
               </select>
             </Field>
             <Field label="Currency">
-              <select className={inputCls} style={{ colorScheme: "dark" }} value={form.currency}
+              <select className={inputCls} style={{ colorScheme: "light" }} value={form.currency}
                 onChange={e => setForm(f => ({ ...f, currency: e.target.value }))}>
                 <option value="NPR">NPR</option><option value="USD">USD</option><option value="CAD">CAD</option>
               </select>
@@ -171,7 +171,7 @@ export default function SuperBusinessesPage() {
                 onChange={e => setForm(f => ({ ...f, google_calendar_id: e.target.value }))} />
             </Field>
           </div>
-          <p className="text-slate-600 text-xs mb-3">
+          <p className="text-slate-500 text-xs mb-3">
             Creates the owner login + two starter services. The owner sets their own
             services, prices, eSewa/PayPal and QR in their admin&apos;s Setup tab.
           </p>
@@ -190,20 +190,20 @@ export default function SuperBusinessesPage() {
             const isOpen = expanded === b.id;
             return (
               <div key={b.id} className="cosmic-card overflow-hidden">
-                <button className="w-full p-4 text-left flex items-center gap-3 hover:bg-white/2 transition-all"
+                <button className="w-full p-4 text-left flex items-center gap-3 hover:bg-slate-50 transition-all"
                   onClick={() => { setExpanded(isOpen ? null : b.id); setCalBuf(p => ({ ...p, [b.id]: b.settings?.google_calendar_id || "" })); }}>
                   <div className="flex-1 min-w-0">
-                    <p className="text-white font-semibold">{b.name}</p>
+                    <p className="text-slate-900 font-semibold">{b.name}</p>
                     <p className="text-slate-500 text-xs">/b/{b.slug} · {b.timezone} · {b.owner_email || "no owner"}</p>
                   </div>
                   <span className={`text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${
-                    b.status === "active" ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"
+                    b.status === "active" ? "bg-green-500/20 text-green-700" : "bg-red-500/20 text-red-600"
                   }`}>{b.status}</span>
                   {isOpen ? <ChevronUp size={16} className="text-slate-500 shrink-0" /> : <ChevronDown size={16} className="text-slate-500 shrink-0" />}
                 </button>
 
                 {isOpen && (
-                  <div className="px-4 pb-4 border-t border-[#1e2140] pt-3 space-y-4">
+                  <div className="px-4 pb-4 border-t border-[#e4e7f2] pt-3 space-y-4">
                     {/* ── Share with the owner ── */}
                     <div>
                       <p className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-2">Share</p>
@@ -213,19 +213,19 @@ export default function SuperBusinessesPage() {
                           <MessageCircle size={13} /> Share via WhatsApp
                         </button>
                         <button onClick={() => copy(welcomeMessage(b), "Welcome message")}
-                          className="flex items-center gap-1.5 text-xs font-semibold text-purple-300 bg-purple-500/10 border border-purple-500/30 px-3 py-1.5 rounded-lg hover:bg-purple-500/20 transition-all">
+                          className="flex items-center gap-1.5 text-xs font-semibold text-purple-700 bg-purple-500/10 border border-purple-500/30 px-3 py-1.5 rounded-lg hover:bg-purple-500/20 transition-all">
                           <ClipboardCopy size={13} /> Copy Welcome Message
                         </button>
                         <button onClick={() => copy(`${window.location.origin}/b/${b.slug}`, "Booking link")}
-                          className="flex items-center gap-1.5 text-xs font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 rounded-lg hover:bg-amber-500/20 transition-all">
+                          className="flex items-center gap-1.5 text-xs font-semibold text-amber-600 bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 rounded-lg hover:bg-amber-500/20 transition-all">
                           <Link2 size={13} /> Copy Booking Link
                         </button>
                         <button onClick={() => copy(`${window.location.origin}/admin/login`, "Admin link")}
-                          className="flex items-center gap-1.5 text-xs font-semibold text-slate-300 bg-white/5 border border-[#1e2140] px-3 py-1.5 rounded-lg hover:bg-white/10 transition-all">
+                          className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 border border-[#e4e7f2] px-3 py-1.5 rounded-lg hover:bg-slate-200 transition-all">
                           <Link2 size={13} /> Copy Admin Link
                         </button>
                         <a href={`/b/${b.slug}`} target="_blank"
-                          className="flex items-center gap-1.5 text-xs font-semibold text-slate-300 bg-white/5 border border-[#1e2140] px-3 py-1.5 rounded-lg hover:bg-white/10 transition-all">
+                          className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 border border-[#e4e7f2] px-3 py-1.5 rounded-lg hover:bg-slate-200 transition-all">
                           <ExternalLink size={13} /> Open Booking Page
                         </a>
                       </div>
@@ -236,14 +236,14 @@ export default function SuperBusinessesPage() {
                       <p className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-2">Manage</p>
                       <div className="flex flex-wrap gap-2 mb-3">
                         <button onClick={() => resetPassword(b)}
-                          className="flex items-center gap-1.5 text-xs font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 rounded-lg hover:bg-amber-500/20 transition-all">
+                          className="flex items-center gap-1.5 text-xs font-semibold text-amber-600 bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 rounded-lg hover:bg-amber-500/20 transition-all">
                           <KeyRound size={13} /> Reset Owner Password
                         </button>
                         <button onClick={() => toggleStatus(b)}
                           className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-all ${
                             b.status === "active"
-                              ? "text-red-400 bg-red-500/10 border-red-500/30 hover:bg-red-500/20"
-                              : "text-green-400 bg-green-500/10 border-green-500/30 hover:bg-green-500/20"
+                              ? "text-red-600 bg-red-500/10 border-red-500/30 hover:bg-red-500/20"
+                              : "text-green-700 bg-green-500/10 border-green-500/30 hover:bg-green-500/20"
                           }`}>
                           <Power size={13} /> {b.status === "active" ? "Suspend" : "Activate"}
                         </button>
@@ -256,7 +256,7 @@ export default function SuperBusinessesPage() {
                           </Field>
                         </div>
                         <button onClick={() => saveCalendar(b)} disabled={busy}
-                          className="flex items-center gap-1.5 text-xs font-semibold text-purple-300 bg-purple-500/10 border border-purple-500/30 px-3 py-2 rounded-lg hover:bg-purple-500/20 transition-all">
+                          className="flex items-center gap-1.5 text-xs font-semibold text-purple-700 bg-purple-500/10 border border-purple-500/30 px-3 py-2 rounded-lg hover:bg-purple-500/20 transition-all">
                           <Save size={13} /> Save
                         </button>
                       </div>
