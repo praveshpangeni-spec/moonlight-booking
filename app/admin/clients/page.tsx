@@ -7,6 +7,7 @@ import { SERVICE_LABELS } from "@/lib/database.types";
 import { Search, ChevronDown, ChevronUp, Phone, MapPin, Calendar, MessageCircle, Trash2, Loader2, Clock, User, CalendarPlus, X } from "lucide-react";
 import { toWaNumber } from "@/lib/countries";
 import { useBusiness, type Business, type Service } from "@/lib/business";
+import { useRefreshOnFocus } from "@/lib/use-refresh";
 import { formatMoney, CURRENCIES } from "@/lib/currency";
 import { adToBs } from "@/lib/nepali-date";
 import { getTzAbbr, todayIn } from "@/lib/timezone";
@@ -63,6 +64,7 @@ export default function ClientsPage() {
   };
 
   useEffect(() => { load(); }, []);
+  useRefreshOnFocus(load);
 
   const loadBookings = async (clientId: string) => {
     if (bookingMap[clientId]) return; // already loaded
@@ -280,7 +282,7 @@ export default function ClientsPage() {
                               <div key={b.id} className="flex items-center gap-3 bg-[#f1f3fa] rounded-xl px-3 py-2">
                                 <div className="flex-1 min-w-0">
                                   <p className="text-slate-700 text-sm">
-                                    {format(new Date(b.date), "MMM d, yyyy")} · {fmt12(b.start_time)}
+                                    {format(new Date(b.date + "T12:00"), "MMM d, yyyy")} · {fmt12(b.start_time)}
                                   </p>
                                   <p className="text-slate-500 text-xs">{service?.ne || b.service_type} · {b.duration_minutes}m</p>
                                 </div>

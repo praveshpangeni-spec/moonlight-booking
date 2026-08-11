@@ -8,6 +8,7 @@ import { CheckCircle, Wallet, MessageCircle, ChevronDown, ChevronUp, Search, Plu
 import { toWaNumber } from "@/lib/countries";
 import { tzToTz, fmt12 as tzFmt12, getTzAbbr, todayIn, currentTimeIn, COMMON_TIMEZONES } from "@/lib/timezone";
 import { useBusiness } from "@/lib/business";
+import { useRefreshOnFocus } from "@/lib/use-refresh";
 import BirthDatePicker from "@/components/BirthDatePicker";
 import { addToCalendar, markCalendarPaid, deleteCalendarEvent, updateCalendarEvent } from "@/lib/calendar";
 import { bookingWhatsappMessage } from "@/lib/whatsapp";
@@ -144,6 +145,7 @@ export default function BookingsPage() {
   };
 
   useEffect(() => { load(); }, [filter]); // eslint-disable-line react-hooks/exhaustive-deps
+  useRefreshOnFocus(load);
 
   // ── Workflow actions ────────────────────────────────────────────────
   const [confirmingPayment, setConfirmingPayment] = useState<string | null>(null);

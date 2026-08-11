@@ -2,13 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { format, startOfWeek, endOfWeek, startOfMonth, endOfMonth, subWeeks, subMonths } from "date-fns";
+import { format } from "date-fns";
 import { SERVICE_LABELS } from "@/lib/database.types";
 import { Wallet, TrendingUp, Clock, CheckCircle, Search } from "lucide-react";
 import { useBusiness } from "@/lib/business";
+import { useRefreshOnFocus } from "@/lib/use-refresh";
+import { todayIn } from "@/lib/timezone";
 import { formatMoney } from "@/lib/currency";
 
-type Range = "this_week" | "last_week" | "this_month" | "last_month" | "all";
+type Range = "this_week" | "last_week" | "this_month" | "last_month" | "all" | "custom";
 
 interface Payment {
   id: string;
@@ -30,33 +32,53 @@ const RANGE_LABELS: { key: Range; label: string }[] = [
   { key: "this_month", label: "This Month" },
   { key: "last_month", label: "Last Month" },
   { key: "all", label: "All Time" },
+  { key: "custom", label: "Custom" },
 ];
 
-function getDateRange(range: Range): { from: string; to: string } | null {
-  const now = new Date();
-  if (range === "this_week") return {
-    from: format(startOfWeek(now, { weekStartsOn: 0 }), "yyyy-MM-dd"),
-    to: format(endOfWeek(now, { weekStartsOn: 0 }), "yyyy-MM-dd"),
-  };
-  if (range === "last_week") {
-    const lw = subWeeks(now, 1);
+// Range maths runs on the BUSINESS's calendar date, never the viewer's device
+// date. `bookings.date` is stored in the business timezone, so computing
+// boundaries from a device in another timezone (e.g. viewing a Toronto
+// business from Nepal, +9h45m) pushed sessions into the wrong week/month and
+// made the totals disagree with the dashboard. Everything below is UTC-based
+// arithmetic on a plain yyyy-MM-dd string to keep it timezone-free.
+const ymd = (d: Date) => d.toISOString().slice(0, 10);
+
+function parseYmd(s: string): Date {
+  const [y, m, d] = s.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d));
+}
+
+// For DISPLAY only: a local-midnight Date, so date-fns renders the same
+// calendar day everywhere. `new Date("2026-08-11")` is UTC midnight and
+// formats as "Aug 10" in any negative-offset timezone (e.g. Toronto).
+function parseYmdLocal(s: string): Date {
+  const [y, m, d] = s.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+const fmtDate = (s: string) => format(parseYmdLocal(s), "MMM d, yyyy");
+
+function addUtcDays(d: Date, n: number): Date {
+  const x = new Date(d.getTime());
+  x.setUTCDate(x.getUTCDate() + n);
+  return x;
+}
+
+function getDateRange(range: Range, today: string): { from: string; to: string } | null {
+  const t = parseYmd(today);
+  if (range === "this_week" || range === "last_week") {
+    const base = range === "this_week" ? t : addUtcDays(t, -7);
+    const start = addUtcDays(base, -base.getUTCDay()); // week starts Sunday
+    return { from: ymd(start), to: ymd(addUtcDays(start, 6)) };
+  }
+  if (range === "this_month" || range === "last_month") {
+    const y = t.getUTCFullYear();
+    const m = t.getUTCMonth() + (range === "this_month" ? 0 : -1);
     return {
-      from: format(startOfWeek(lw, { weekStartsOn: 0 }), "yyyy-MM-dd"),
-      to: format(endOfWeek(lw, { weekStartsOn: 0 }), "yyyy-MM-dd"),
+      from: ymd(new Date(Date.UTC(y, m, 1))),
+      to: ymd(new Date(Date.UTC(y, m + 1, 0))), // day 0 of next month = last day of this one
     };
   }
-  if (range === "this_month") return {
-    from: format(startOfMonth(now), "yyyy-MM-dd"),
-    to: format(endOfMonth(now), "yyyy-MM-dd"),
-  };
-  if (range === "last_month") {
-    const lm = subMonths(now, 1);
-    return {
-      from: format(startOfMonth(lm), "yyyy-MM-dd"),
-      to: format(endOfMonth(lm), "yyyy-MM-dd"),
-    };
-  }
-  return null; // all time
+  return null; // all time / custom (handled by the pickers)
 }
 
 export default function PaymentsPage() {
@@ -65,6 +87,17 @@ export default function PaymentsPage() {
   const [range, setRange] = useState<Range>("this_month");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+
+  // Custom range, defaulted to the business's current month
+  const bizToday = todayIn(biz.timezone);
+  const thisMonth = getDateRange("this_month", bizToday)!;
+  const [customFrom, setCustomFrom] = useState(thisMonth.from);
+  const [customTo, setCustomTo] = useState(thisMonth.to);
+
+  const activeRange =
+    range === "custom"
+      ? { from: customFrom, to: customTo }
+      : getDateRange(range, todayIn(biz.timezone));
 
   const load = async () => {
     setLoading(true);
@@ -76,15 +109,19 @@ export default function PaymentsPage() {
       .order("date", { ascending: false })
       .order("start_time", { ascending: false });
 
-    const dr = getDateRange(range);
-    if (dr) q = q.gte("date", dr.from).lte("date", dr.to);
+    // Filtered on `date` = the scheduled consultation date
+    if (activeRange) {
+      if (activeRange.from) q = q.gte("date", activeRange.from);
+      if (activeRange.to)   q = q.lte("date", activeRange.to);
+    }
 
     const { data } = await q;
     setPayments((data as Payment[]) || []);
     setLoading(false);
   };
 
-  useEffect(() => { load(); }, [range]);
+  useEffect(() => { load(); }, [range, customFrom, customTo]);
+  useRefreshOnFocus(load);
 
   const markPaid = async (id: string) => {
     await supabase.from("bookings").update({ payment_status: "paid" }).eq("id", id);
@@ -121,10 +158,13 @@ export default function PaymentsPage() {
 
   return (
     <div className="p-6 max-w-4xl mx-auto">
-      <h1 className="text-2xl font-bold text-slate-900 mb-6">Payments</h1>
+      <div className="flex items-baseline justify-between mb-6 gap-3 flex-wrap">
+        <h1 className="text-2xl font-bold text-slate-900">Payments</h1>
+        <p className="text-slate-500 text-xs">by consultation date</p>
+      </div>
 
       {/* Range tabs */}
-      <div className="flex gap-2 mb-5 overflow-x-auto pb-1">
+      <div className="flex gap-2 mb-3 overflow-x-auto pb-1">
         {RANGE_LABELS.map(({ key, label }) => (
           <button
             key={key}
@@ -137,6 +177,42 @@ export default function PaymentsPage() {
           </button>
         ))}
       </div>
+
+      {/* Custom date range — filters on when the consultation is scheduled */}
+      {range === "custom" && (
+        <div className="cosmic-card p-4 mb-5 flex flex-wrap items-end gap-3">
+          <div className="flex-1 min-w-[140px]">
+            <label className="text-slate-500 text-xs mb-1 block">From</label>
+            <input
+              type="date"
+              style={{ colorScheme: "light" }}
+              className="bg-[#f1f3fa] border border-[#e4e7f2] rounded-xl px-3 py-2 text-slate-800 text-sm w-full outline-none focus:border-purple-500 transition-all"
+              value={customFrom}
+              onChange={e => setCustomFrom(e.target.value)}
+            />
+          </div>
+          <div className="flex-1 min-w-[140px]">
+            <label className="text-slate-500 text-xs mb-1 block">To</label>
+            <input
+              type="date"
+              style={{ colorScheme: "light" }}
+              className="bg-[#f1f3fa] border border-[#e4e7f2] rounded-xl px-3 py-2 text-slate-800 text-sm w-full outline-none focus:border-purple-500 transition-all"
+              value={customTo}
+              onChange={e => setCustomTo(e.target.value)}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Active window (so the figures are never ambiguous) */}
+      {activeRange && (
+        <p className="text-slate-500 text-xs mb-4">
+          Showing consultations from{" "}
+          <span className="text-slate-700 font-medium">{fmtDate(activeRange.from)}</span>
+          {" "}to{" "}
+          <span className="text-slate-700 font-medium">{fmtDate(activeRange.to)}</span>
+        </p>
+      )}
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
@@ -210,7 +286,7 @@ export default function PaymentsPage() {
                 <div className="flex-1 min-w-0">
                   <p className="text-slate-900 font-semibold truncate">{p.clients?.name || "—"}</p>
                   <p className="text-slate-500 text-xs">
-                    {format(new Date(p.date), "MMM d, yyyy")} · {fmt12(p.start_time)} · {service?.ne || p.service_type}
+                    {fmtDate(p.date)} · {fmt12(p.start_time)} · {service?.ne || p.service_type}
                   </p>
                 </div>
 

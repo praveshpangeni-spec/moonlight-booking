@@ -10,6 +10,7 @@ import { bookingWhatsappMessage } from "@/lib/whatsapp";
 import { formatMoney } from "@/lib/currency";
 import { todayIn, fmt12 as tzFmt12, tzToTz, getTzAbbr } from "@/lib/timezone";
 import { useBusiness } from "@/lib/business";
+import { useRefreshOnFocus } from "@/lib/use-refresh";
 import { adToBs } from "@/lib/nepali-date";
 
 interface Booking {
@@ -77,6 +78,9 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => { load(); }, []);
+  // The PWA is resumed rather than reloaded, so without this the week grid can
+  // still be showing a previous day's sessions under "Today".
+  useRefreshOnFocus(load);
 
   const wa = (b: Booking) => {
     if (!b.clients?.phone) return;
