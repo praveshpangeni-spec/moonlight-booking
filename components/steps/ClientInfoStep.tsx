@@ -1,10 +1,14 @@
 ﻿"use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { format } from "date-fns";
 import type { BookingData, FamilyMember, Lang } from "@/lib/booking-types";
 import BirthDatePicker from "@/components/BirthDatePicker";
-import { COUNTRIES } from "@/lib/countries";
-import { Plus, Trash2 } from "lucide-react";
+import SearchableSelect from "@/components/SearchableSelect";
+import { COUNTRIES, countryByName } from "@/lib/countries";
+import { tzLabel, tzToTz, fmt12, getTzAbbr } from "@/lib/timezone";
+import { usePublicBiz } from "@/lib/public-biz";
+import { Plus, Trash2, Globe } from "lucide-react";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -198,16 +202,53 @@ export default function ClientInfoStep({ booking, update, next, back, lang }: Pr
   const [birthTime, setBirthTime] = useState(booking.birthTime);
   const [birthPlace, setBirthPlace] = useState(booking.birthPlace);
   const [gender, setGender] = useState(booking.gender);
-  // City part of current location
-  const [city, setCity] = useState(() => {
-    const loc = booking.currentLocation;
-    if (loc && loc.includes(",")) return loc.split(",")[0].trim();
-    return loc || "";
-  });
-  // Country — separate dropdown; drives payment routing
+  // Country IS the current location now (no city). Also drives payment routing.
   const [country, setCountry] = useState(booking.country || "Nepal");
+  // Which of the country's timezones the client is in — only ever shown when
+  // the country spans more than one.
+  const [locationTz, setLocationTz] = useState(
+    () => countryByName(booking.country || "Nepal")?.tz ?? "Asia/Kathmandu",
+  );
   const [notes, setNotes] = useState(booking.notes);
   const [familyMembers, setFamilyMembers] = useState<FamilyMember[]>(booking.familyMembers || []);
+
+  const { biz } = usePublicBiz();
+
+  const countryOptions = useMemo(
+    () => COUNTRIES.map((c) => ({
+      value: c.name,
+      label: c.name,
+      prefix: c.flag,
+      keywords: c.code, // so "np"/"us" find Nepal / United States too
+    })),
+    [],
+  );
+
+  const countryZones = countryByName(country)?.zones ?? [];
+
+  // Reset the zone whenever the country changes, so a leftover pick from a
+  // previous country can't silently drive the preview.
+  useEffect(() => {
+    const c = countryByName(country);
+    if (c) setLocationTz(c.tz);
+  }, [country]);
+
+  // The chosen slot rendered in the client's own timezone. `booking.dbDate` /
+  // `booking.startTime` are stored in the business timezone.
+  const sessionPreview = useMemo(() => {
+    if (!booking.dbDate || !booking.startTime) return null;
+    const tz = countryZones.length > 1 ? locationTz : countryByName(country)?.tz;
+    if (!tz) return null;
+    const { date, time } = tzToTz(booking.dbDate, booking.startTime, biz.timezone, tz);
+    const localStr = `${format(new Date(date + "T12:00"), "EEE, MMM d")} · ${fmt12(time)} ${getTzAbbr(tz)}`;
+    const bizStr = `${fmt12(booking.startTime)} ${getTzAbbr(biz.timezone)}`;
+    return {
+      local: `${lang === "en" ? "Your session" : "तपाईंको सत्र"}: ${localStr}`,
+      note: lang === "en"
+        ? `${tzLabel(tz)} — ${bizStr} for ${biz.name}`
+        : `${tzLabel(tz)} — ${biz.name} को समय ${bizStr}`,
+    };
+  }, [booking.dbDate, booking.startTime, country, locationTz, countryZones.length, biz.timezone, biz.name, lang]);
 
   const t = {
     title:        lang === "en" ? "Your Details"                              : "तपाईंको विवरण",
@@ -222,9 +263,12 @@ export default function ClientInfoStep({ booking, update, next, back, lang }: Pr
     birthTime:    lang === "en" ? "Birth Time (if known)"                     : "जन्म समय (थाहा छ भने)",
     birthPlace:   lang === "en" ? "Birth Place *"                             : "जन्म स्थान *",
     birthPlacePh: lang === "en" ? "City, District"                            : "सहर, जिल्ला",
-    curLocLabel:  lang === "en" ? "Current Location *"                        : "हालको ठेगाना *",
-    cityPh:       lang === "en" ? "City / District"                           : "सहर / जिल्ला",
+    curLocLabel:  lang === "en" ? "Current Location (Country) *"              : "हालको देश *",
     countryPh:    lang === "en" ? "Select country"                            : "देश छान्नुहोस्",
+    countrySearchPh: lang === "en" ? "Type a country name..."                 : "देशको नाम लेख्नुहोस्...",
+    noCountry:    lang === "en" ? "No matches"                                : "कुनै मिल्दैन",
+    zoneLabel:    lang === "en" ? "Which timezone are you in?"                : "तपाईं कुन समय क्षेत्रमा हुनुहुन्छ?",
+    tzSearchPh:   lang === "en" ? "Type a city or zone..."                    : "सहर वा क्षेत्र लेख्नुहोस्...",
     gender:       lang === "en" ? "Gender"                                    : "लिङ्ग",
     male:         lang === "en" ? "Male"                                      : "पुरुष",
     female:       lang === "en" ? "Female"                                    : "महिला",
@@ -250,8 +294,8 @@ export default function ClientInfoStep({ booking, update, next, back, lang }: Pr
       return lang === "en" ? "Please select your birth date" : "जन्म मिति छान्नुहोस्";
     if (!birthPlace.trim())
       return lang === "en" ? "Enter your birth place" : "जन्म स्थान लेख्नुहोस्";
-    if (!city.trim())
-      return lang === "en" ? "Enter your current city" : "हालको सहर लेख्नुहोस्";
+    if (!country.trim())
+      return lang === "en" ? "Select your current country" : "हालको देश छान्नुहोस्";
     for (let i = 0; i < familyMembers.length; i++) {
       const m = familyMembers[i];
       const who = lang === "en" ? `Family member ${i + 1}` : `परिवारको सदस्य ${i + 1}`;
@@ -285,7 +329,7 @@ export default function ClientInfoStep({ booking, update, next, back, lang }: Pr
       birthTime,
       birthPlace,
       gender,
-      currentLocation: `${city.trim()}, ${country}`,
+      currentLocation: country,
       country,
       notes,
       familyMembers,
@@ -367,28 +411,44 @@ export default function ClientInfoStep({ booking, update, next, back, lang }: Pr
           />
         </Field>
 
-        {/* Current Location: city text + country dropdown */}
+        {/* Current Location: country only, searchable */}
         <Field label={t.curLocLabel}>
-          <div className="space-y-2">
-            <input
-              className="input-cosmic"
-              placeholder={t.cityPh}
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-            />
-            <select
-              className="input-cosmic w-full"
-              style={{ colorScheme: "light", background: "#f1f3fa" }}
-              value={country}
-              onChange={(e) => setCountry(e.target.value)}
-            >
-              {COUNTRIES.map((c) => (
-                <option key={c.name} value={c.name}>
-                  {c.flag} {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SearchableSelect
+            value={country}
+            onChange={setCountry}
+            options={countryOptions}
+            placeholder={t.countryPh}
+            searchPlaceholder={t.countrySearchPh}
+            emptyText={t.noCountry}
+          />
+
+          {/* Some countries span several timezones — let them narrow it down
+              so the session-time preview below is actually right. */}
+          {countryZones.length > 1 && (
+            <div className="mt-2">
+              <p className="text-slate-500 text-xs mb-1">{t.zoneLabel}</p>
+              <SearchableSelect
+                value={locationTz}
+                onChange={setLocationTz}
+                options={countryZones.map((z) => ({
+                  value: z, label: tzLabel(z), keywords: z.replace(/[/_]/g, " "),
+                }))}
+                searchPlaceholder={t.tzSearchPh}
+                emptyText={t.noCountry}
+              />
+            </div>
+          )}
+
+          {/* Booking time preview in the client's own timezone */}
+          {sessionPreview && (
+            <div className="mt-2 flex items-start gap-2 rounded-xl border border-purple-500/30 bg-purple-500/10 px-3 py-2">
+              <Globe size={13} className="text-purple-700 mt-0.5 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-purple-700 text-sm font-medium">{sessionPreview.local}</p>
+                <p className="text-slate-500 text-xs">{sessionPreview.note}</p>
+              </div>
+            </div>
+          )}
         </Field>
 
         <Field label={t.gender}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DayPicker } from "react-day-picker";
 import "react-day-picker/dist/style.css";
 import { format, addDays, startOfDay } from "date-fns";
@@ -10,9 +10,11 @@ import type { BookingData, Lang } from "@/lib/booking-types";
 import { usePublicBiz } from "@/lib/public-biz";
 import { SERVICE_LABELS } from "@/lib/database.types";
 import {
-  COMMON_TIMEZONES, tzToTz,
-  getTzAbbr, fmt12,
+  COMMON_TIMEZONES, ALL_TIMEZONES, tzToTz,
+  getTzAbbr, fmt12, tzLabel, tzOffset, normalizeTz,
 } from "@/lib/timezone";
+import { COUNTRIES } from "@/lib/countries";
+import SearchableSelect from "@/components/SearchableSelect";
 
 interface AvailableSlot {
   startTime: string;      // Toronto HH:mm → stored in DB
@@ -41,7 +43,9 @@ export default function SlotStep({ booking, update, next, back, lang }: Props) {
   // Detect browser timezone on mount
   useEffect(() => {
     try {
-      const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      // Normalized, because some runtimes report deprecated aliases that
+      // wouldn't match any entry in the timezone picker.
+      const detected = normalizeTz(Intl.DateTimeFormat().resolvedOptions().timeZone);
       if (detected) {
         setUserTz(detected);
         update({ userTz: detected });
@@ -170,6 +174,29 @@ export default function SlotStep({ booking, update, next, back, lang }: Props) {
     update({ date: null });
   };
 
+  // Every IANA zone, searchable. Country names are folded in as keywords so
+  // typing "nepal" finds Asia/Kathmandu, and the handful of shortcut zones we
+  // used to offer stay pinned at the top.
+  const tzOptions = useMemo(() => {
+    const countriesFor = new Map<string, string[]>();
+    for (const c of COUNTRIES) {
+      for (const z of c.zones ?? [c.tz]) {
+        if (!countriesFor.has(z)) countriesFor.set(z, []);
+        countriesFor.get(z)!.push(c.name);
+      }
+    }
+    const common = COMMON_TIMEZONES.map(z => z.value);
+    const commonSet = new Set(common);
+    const rest = ALL_TIMEZONES.filter(z => !commonSet.has(z));
+    const toOption = (z: string) => ({
+      value: z,
+      label: tzLabel(z),
+      hint: getTzAbbr(z),
+      keywords: `${z.replace(/[/_]/g, " ")} ${(countriesFor.get(z) ?? []).join(" ")} ${tzOffset(z)}`,
+    });
+    return [...common, ...rest].map(toOption);
+  }, []);
+
   const tzAbbr = getTzAbbr(userTz);
   const isTorontoTz = userTz === biz.timezone;
   const svcRow = booking.service ? services.find(s => s.key === booking.service) : null;
@@ -201,7 +228,7 @@ export default function SlotStep({ booking, update, next, back, lang }: Props) {
           <span>{t.your_tz}: <span className="text-purple-700">{tzAbbr}</span></span>
           {!isTorontoTz && (
             <span className="text-slate-500">
-              ({COMMON_TIMEZONES.find(t => t.value === userTz)?.label ?? userTz})
+              ({COMMON_TIMEZONES.find(t => t.value === userTz)?.label ?? tzLabel(userTz)})
             </span>
           )}
           <ChevronDown size={13} className={`transition-transform ${showTzPicker ? "rotate-180" : ""}`} />
@@ -209,16 +236,13 @@ export default function SlotStep({ booking, update, next, back, lang }: Props) {
 
         {showTzPicker && (
           <div className="mt-2">
-            <select
-              className="input-cosmic w-full text-sm"
+            <SearchableSelect
               value={userTz}
-              onChange={e => handleTzChange(e.target.value)}
-              style={{ colorScheme: "light" }}
-            >
-              {COMMON_TIMEZONES.map(tz => (
-                <option key={tz.value} value={tz.value}>{tz.label}</option>
-              ))}
-            </select>
+              onChange={handleTzChange}
+              options={tzOptions}
+              searchPlaceholder={lang === "en" ? "Type a city or country..." : "सहर वा देश लेख्नुहोस्..."}
+              emptyText={lang === "en" ? "No matches" : "कुनै मिल्दैन"}
+            />
             <p className="text-slate-500 text-xs mt-1">
               Times shown in your selected timezone. Changing will reset your date selection.
             </p>

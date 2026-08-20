@@ -1,3 +1,7 @@
+import { ALL_TIMEZONES } from './timezones-data';
+
+export { ALL_TIMEZONES };
+
 export const TORONTO_TZ = 'America/Toronto';
 
 export const COMMON_TIMEZONES = [
@@ -89,6 +93,82 @@ export function torontoToTz(dateStr: string, timeStr: string, targetTz: string) 
 // Convert date+time in any timezone to Toronto storage format.
 export function tzToToronto(dateStr: string, timeStr: string, fromTz: string) {
   return tzToTz(dateStr, timeStr, fromTz, TORONTO_TZ);
+}
+
+// Some runtimes still report deprecated IANA aliases from
+// Intl.resolvedOptions().timeZone (Windows/ICU commonly says "Asia/Katmandu",
+// "Europe/Kiev", ...). ALL_TIMEZONES holds the modern names, so a detected
+// alias would fail to match any option in a picker — normalize it first.
+const TZ_ALIASES: Record<string, string> = {
+  'Asia/Katmandu': 'Asia/Kathmandu',
+  'Asia/Calcutta': 'Asia/Kolkata',
+  'Asia/Rangoon': 'Asia/Yangon',
+  'Asia/Saigon': 'Asia/Ho_Chi_Minh',
+  'Asia/Dacca': 'Asia/Dhaka',
+  'Asia/Thimbu': 'Asia/Thimphu',
+  'Asia/Macao': 'Asia/Macau',
+  'Asia/Ashkhabad': 'Asia/Ashgabat',
+  'Asia/Ulan_Bator': 'Asia/Ulaanbaatar',
+  'Europe/Kiev': 'Europe/Kyiv',
+  'Europe/Uzhgorod': 'Europe/Kyiv',
+  'Europe/Zaporozhye': 'Europe/Kyiv',
+  'Africa/Asmera': 'Africa/Asmara',
+  'America/Buenos_Aires': 'America/Argentina/Buenos_Aires',
+  'America/Godthab': 'America/Nuuk',
+  'America/Indianapolis': 'America/Indiana/Indianapolis',
+  'America/Louisville': 'America/Kentucky/Louisville',
+  'Atlantic/Faeroe': 'Atlantic/Faroe',
+  'Pacific/Truk': 'Pacific/Chuuk',
+  'Pacific/Ponape': 'Pacific/Pohnpei',
+  'Pacific/Samoa': 'Pacific/Pago_Pago',
+};
+
+export function normalizeTz(tz: string): string {
+  return TZ_ALIASES[tz] ?? tz;
+}
+
+// Current UTC offset for a zone, as "+05:45" / "-04:00".
+export function tzOffset(tz: string): string {
+  try {
+    const now = new Date();
+    const parts = _fmt(tz).formatToParts(now);
+    const get = (type: string) => parts.find(p => p.type === type)?.value ?? '0';
+    let h = parseInt(get('hour'));
+    if (h === 24) h = 0;
+    const asUtc = Date.UTC(
+      parseInt(get('year')), parseInt(get('month')) - 1, parseInt(get('day')), h, parseInt(get('minute')), 0,
+    );
+    // Minutes the zone is ahead of UTC. Compare against `now` truncated to the
+    // minute, because `asUtc` is rebuilt from hour/minute only — leaving the
+    // seconds in would skew the difference and render e.g. "UTC-04:01".
+    const nowMinutes = Math.floor(now.getTime() / 60000) * 60000;
+    const mins = Math.round((asUtc - nowMinutes) / 60000);
+    const sign = mins < 0 ? '-' : '+';
+    const abs = Math.abs(mins);
+    return `${sign}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`;
+  } catch { return ''; }
+}
+
+// "Kathmandu (UTC+05:45)" — the city half of the IANA id plus its offset,
+// which is what people actually scan for in a long timezone list.
+export function tzLabel(tz: string): string {
+  const canonical = normalizeTz(tz);
+  const city = canonical.split('/').slice(1).join(' / ').replace(/_/g, ' ') || canonical;
+  const off = tzOffset(tz);
+  return off ? `${city} (UTC${off})` : city;
+}
+
+// Every IANA zone, grouped by region for a navigable <optgroup> list.
+export function timezonesByRegion(): { region: string; zones: string[] }[] {
+  const groups = new Map<string, string[]>();
+  for (const z of ALL_TIMEZONES) {
+    const region = z.split('/')[0];
+    if (!groups.has(region)) groups.set(region, []);
+    groups.get(region)!.push(z);
+  }
+  return [...groups.entries()]
+    .map(([region, zones]) => ({ region, zones: zones.sort((a, b) => tzLabel(a).localeCompare(tzLabel(b))) }))
+    .sort((a, b) => a.region.localeCompare(b.region));
 }
 
 // Short timezone abbreviation for display (e.g. "EDT", "AEST").

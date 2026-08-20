@@ -2,13 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { superCall, type SuperBiz } from "@/lib/super";
+import { tzLabel, timezonesByRegion } from "@/lib/timezone";
 import { Plus, ChevronDown, ChevronUp, Save, Power, ExternalLink, KeyRound, Link2, MessageCircle, ClipboardCopy } from "lucide-react";
 
 // Create businesses + owner logins, share their links, manage status.
 // Services and payment details are managed by each owner in their own
 // admin (Setup tab) — not here.
 
-const TZS = [
+// Shortcuts at the top, then every IANA zone — a business can be anywhere.
+const TZ_SHORTCUTS = [
   { value: "Asia/Kathmandu", label: "Nepal (NPT)" },
   { value: "America/Toronto", label: "Toronto (ET)" },
   { value: "America/Denver", label: "Denver (MT)" },
@@ -149,7 +151,14 @@ export default function SuperBusinessesPage() {
             <Field label="Time Zone">
               <select className={inputCls} style={{ colorScheme: "light" }} value={form.timezone}
                 onChange={e => setForm(f => ({ ...f, timezone: e.target.value }))}>
-                {TZS.map(z => <option key={z.value} value={z.value}>{z.label}</option>)}
+                <optgroup label="Common">
+                  {TZ_SHORTCUTS.map(z => <option key={z.value} value={z.value}>{z.label}</option>)}
+                </optgroup>
+                {timezonesByRegion().map(({ region, zones }) => (
+                  <optgroup key={region} label={region}>
+                    {zones.map(z => <option key={z} value={z}>{tzLabel(z)}</option>)}
+                  </optgroup>
+                ))}
               </select>
             </Field>
             <Field label="Currency">

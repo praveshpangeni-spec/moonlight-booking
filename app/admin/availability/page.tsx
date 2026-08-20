@@ -6,7 +6,7 @@ import { Plus, Trash2, EyeOff, Eye, Globe, RefreshCw, Repeat2 } from "lucide-rea
 import {
   COMMON_TIMEZONES, tzToTz,
   todayIn, tomorrowIn, currentTimeIn,
-  fmt12, getTzAbbr,
+  fmt12, getTzAbbr, tzLabel, timezonesByRegion,
 } from "@/lib/timezone";
 import { useBusiness } from "@/lib/business";
 
@@ -229,8 +229,15 @@ export default function AvailabilityPage() {
           onChange={e => setAdminTz(e.target.value)}
           style={{ colorScheme: "light" }}
         >
-          {COMMON_TIMEZONES.map(tz => (
-            <option key={tz.value} value={tz.value}>{tz.label}</option>
+          <optgroup label="Common">
+            {COMMON_TIMEZONES.map(tz => (
+              <option key={tz.value} value={tz.value}>{tz.label}</option>
+            ))}
+          </optgroup>
+          {timezonesByRegion().map(({ region, zones }) => (
+            <optgroup key={region} label={region}>
+              {zones.map(z => <option key={z} value={z}>{tzLabel(z)}</option>)}
+            </optgroup>
           ))}
         </select>
         {nowStr && (

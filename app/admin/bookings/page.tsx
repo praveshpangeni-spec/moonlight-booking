@@ -6,7 +6,7 @@ import { format } from "date-fns";
 import { SERVICE_LABELS, type ServiceType } from "@/lib/database.types";
 import { CheckCircle, Wallet, MessageCircle, ChevronDown, ChevronUp, Search, Plus, Pencil, Save, X, Trash2 } from "lucide-react";
 import { toWaNumber } from "@/lib/countries";
-import { tzToTz, fmt12 as tzFmt12, getTzAbbr, todayIn, currentTimeIn, COMMON_TIMEZONES } from "@/lib/timezone";
+import { tzToTz, fmt12 as tzFmt12, getTzAbbr, todayIn, currentTimeIn, COMMON_TIMEZONES, ALL_TIMEZONES, tzLabel } from "@/lib/timezone";
 import { useBusiness } from "@/lib/business";
 import { useRefreshOnFocus } from "@/lib/use-refresh";
 import BirthDatePicker from "@/components/BirthDatePicker";
@@ -102,9 +102,20 @@ export default function BookingsPage() {
   const svcPrice    = (key: string) => serviceByKey(key)?.price ?? SERVICE_LABELS[key as ServiceType]?.price ?? 0;
   const svcDuration = (key: string) => serviceByKey(key)?.duration_minutes ?? SERVICE_LABELS[key as ServiceType]?.duration ?? 60;
   const svcNameEn   = (key: string) => serviceByKey(key)?.name_en ?? SERVICE_LABELS[key as ServiceType]?.en ?? key;
-  const bookingTimezones = COMMON_TIMEZONES.some(z => z.value === biz.timezone)
-    ? COMMON_TIMEZONES
-    : [{ value: biz.timezone, label: `Business (${getTzAbbr(biz.timezone)})` }, ...COMMON_TIMEZONES];
+  // Business timezone first, then the shortcuts, then every remaining IANA zone.
+  const bookingTimezones = (() => {
+    const seen = new Set<string>();
+    const out: { value: string; label: string }[] = [];
+    const add = (value: string, label: string) => {
+      if (seen.has(value)) return;
+      seen.add(value);
+      out.push({ value, label });
+    };
+    add(biz.timezone, `Business — ${tzLabel(biz.timezone)}`);
+    for (const z of COMMON_TIMEZONES) add(z.value, z.label);
+    for (const z of ALL_TIMEZONES) add(z, tzLabel(z));
+    return out;
+  })();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [filter, setFilter] = useState<Status>("all");
   const [search, setSearch] = useState("");
