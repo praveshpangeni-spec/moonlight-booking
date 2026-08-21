@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { format } from "date-fns";
 import { SERVICE_LABELS, type ServiceType } from "@/lib/database.types";
 import { CheckCircle, Wallet, MessageCircle, ChevronDown, ChevronUp, Search, Plus, Pencil, Save, X, Trash2 } from "lucide-react";
-import { toWaNumber } from "@/lib/countries";
-import { tzToTz, fmt12 as tzFmt12, getTzAbbr, todayIn, currentTimeIn, COMMON_TIMEZONES, ALL_TIMEZONES, tzLabel } from "@/lib/timezone";
+import { toWaNumber, tzForCountry, countryByName, COUNTRIES } from "@/lib/countries";
+import { tzToTz, fmt12 as tzFmt12, getTzAbbr, todayIn, currentTimeIn, COMMON_TIMEZONES, tzLabel } from "@/lib/timezone";
+import { buildTzOptions } from "@/lib/tz-options";
+import SearchableSelect from "@/components/SearchableSelect";
 import { useBusiness } from "@/lib/business";
 import { useRefreshOnFocus } from "@/lib/use-refresh";
 import BirthDatePicker from "@/components/BirthDatePicker";
@@ -79,6 +81,18 @@ const DEFAULT_ADD = {
   notes: "",
 };
 
+// Client locations are a bare country now, but older rows are "City, Country".
+// Both resolve to the same country, so legacy rows still get a timezone.
+function clientLocationCountry(loc: string | null | undefined): string | undefined {
+  return countryByName(loc)?.name ?? countryByName(loc?.split(",").pop())?.name;
+}
+
+// The country's primary zone — multi-zone countries fall back to the main one,
+// same default the public booking flow uses.
+function clientLocationTz(loc: string | null | undefined): string | undefined {
+  return tzForCountry(clientLocationCountry(loc));
+}
+
 // Add minutes to an HH:MM time, wrapping within a 24h day (display only).
 function addMinutesToTime(hhmm: string, mins: number): string {
   const [h, m] = hhmm.split(":").map(Number);
@@ -102,20 +116,21 @@ export default function BookingsPage() {
   const svcPrice    = (key: string) => serviceByKey(key)?.price ?? SERVICE_LABELS[key as ServiceType]?.price ?? 0;
   const svcDuration = (key: string) => serviceByKey(key)?.duration_minutes ?? SERVICE_LABELS[key as ServiceType]?.duration ?? 60;
   const svcNameEn   = (key: string) => serviceByKey(key)?.name_en ?? SERVICE_LABELS[key as ServiceType]?.en ?? key;
-  // Business timezone first, then the shortcuts, then every remaining IANA zone.
-  const bookingTimezones = (() => {
-    const seen = new Set<string>();
-    const out: { value: string; label: string }[] = [];
-    const add = (value: string, label: string) => {
-      if (seen.has(value)) return;
-      seen.add(value);
-      out.push({ value, label });
-    };
-    add(biz.timezone, `Business — ${tzLabel(biz.timezone)}`);
-    for (const z of COMMON_TIMEZONES) add(z.value, z.label);
-    for (const z of ALL_TIMEZONES) add(z, tzLabel(z));
-    return out;
-  })();
+  // Business timezone first, then the shortcuts, then every remaining IANA
+  // zone — searchable by city or country name.
+  const bookingTimezones = useMemo(
+    () => buildTzOptions([
+      { value: biz.timezone, label: `Business — ${tzLabel(biz.timezone)}` },
+      ...COMMON_TIMEZONES,
+    ]),
+    [biz.timezone],
+  );
+  // For the "third zone" preview rows — business time and Nepal already have
+  // their own rows, so offering them again would be redundant.
+  const otherTimezones = useMemo(
+    () => bookingTimezones.filter(z => z.value !== biz.timezone && z.value !== "Asia/Kathmandu"),
+    [bookingTimezones, biz.timezone],
+  );
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [filter, setFilter] = useState<Status>("all");
   const [search, setSearch] = useState("");
@@ -140,6 +155,10 @@ export default function BookingsPage() {
     clientName: "", clientPhone: "", clientBirthDate: "", clientBirthTime: "", clientBirthPlace: "", clientCurrentLocation: "",
   });
   const [editSaving, setEditSaving] = useState(false);
+  // Timezone the admin types the edited date/time in (converted back to the
+  // business timezone on save), plus the third zone shown in the preview.
+  const [editTz, setEditTz] = useState(biz.timezone);
+  const [editPreviewTz, setEditPreviewTz] = useState("America/Denver");
 
   const load = async () => {
     setLoading(true);
@@ -358,6 +377,16 @@ export default function BookingsPage() {
   // ── Edit booking ───────────────────────────────────────────────────
   const startEdit = (b: Booking) => {
     setEditingId(b.id);
+    // Stored values are in the business timezone, so start editing in it.
+    setEditTz(biz.timezone);
+    // Default the third preview row to the client's own timezone when their
+    // location tells us one, falling back to a zone that isn't already shown.
+    const clientTz = clientLocationTz(b.clients?.current_location);
+    setEditPreviewTz(
+      clientTz && clientTz !== biz.timezone && clientTz !== "Asia/Kathmandu"
+        ? clientTz
+        : "America/Denver",
+    );
     setEditForm({
       date:             b.date,
       startTime:        b.start_time,
@@ -373,8 +402,21 @@ export default function BookingsPage() {
       clientBirthDate:  b.clients?.birth_date || "",
       clientBirthTime:  b.clients?.birth_time || "",
       clientBirthPlace: b.clients?.birth_place || "",
-      clientCurrentLocation: b.clients?.current_location || "",
+      // normalize a legacy "City, Country" value to the country itself
+      clientCurrentLocation: clientLocationCountry(b.clients?.current_location) ?? b.clients?.current_location ?? "",
     });
+  };
+
+  // Switching the editing timezone re-expresses the SAME instant in the new
+  // zone rather than reinterpreting the digits, so picking a zone never
+  // silently moves the appointment.
+  const changeEditTz = (tz: string) => {
+    setEditForm(f => {
+      if (!f.date || !f.startTime) return f;
+      const conv = tzToTz(f.date, f.startTime, editTz, tz);
+      return { ...f, date: conv.date, startTime: conv.time };
+    });
+    setEditTz(tz);
   };
 
   const deleteBooking = async (b: Booking) => {
@@ -392,9 +434,11 @@ export default function BookingsPage() {
   const handleSaveEdit = async (b: Booking) => {
     setEditSaving(true);
     const newDuration = parseInt(editForm.duration) || 60;
+    // The form holds the time in `editTz`; storage is always business time.
+    const stored = tzToTz(editForm.date, editForm.startTime, editTz, biz.timezone);
     await supabase.from("bookings").update({
-      date:             editForm.date,
-      start_time:       editForm.startTime,
+      date:             stored.date,
+      start_time:       stored.time,
       duration_minutes: newDuration,
       status:           editForm.status as any,
       payment_method:   editForm.paymentMethod as any,
@@ -421,8 +465,8 @@ export default function BookingsPage() {
         name: b.clients.name,
         origDate: b.date,
         origStartTime: b.start_time,
-        date: editForm.date,
-        startTime: editForm.startTime,
+        date: stored.date,
+        startTime: stored.time,
         durationMinutes: newDuration,
         paymentStatus: editForm.paymentStatus,
         businessId: biz.id,
@@ -460,6 +504,22 @@ export default function BookingsPage() {
   const bookToronto = (addForm.date && addForm.startTime)
     ? tzToTz(addForm.date, addForm.startTime, bookTz, biz.timezone)
     : null;
+
+  // Same three values for the edit form's preview: the edited time converted
+  // back to business storage time, its duration, and the client's own zone.
+  const editDur = parseInt(editForm.duration) || 60;
+  const editStored = (editForm.date && editForm.startTime)
+    ? tzToTz(editForm.date, editForm.startTime, editTz, biz.timezone)
+    : null;
+  const editClientTz = clientLocationTz(editForm.clientCurrentLocation);
+  // Country list for the edit form. A legacy free-text location that isn't a
+  // known country is kept as its own entry so editing can't silently drop it.
+  const editLocationOptions = (() => {
+    const opts = COUNTRIES.map(c => ({ value: c.name, label: c.name, prefix: c.flag, keywords: c.code }));
+    const loc = editForm.clientCurrentLocation.trim();
+    if (!loc || opts.some(o => o.value === loc)) return opts;
+    return [{ value: loc, label: `${loc} (as entered)`, prefix: "📍", keywords: "" }, ...opts];
+  })();
 
   return (
     <div className="p-6 max-w-5xl mx-auto">
@@ -627,13 +687,12 @@ export default function BookingsPage() {
                 onChange={e => setAddForm(f => ({ ...f, date: e.target.value }))} />
             </LabelRow>
             <LabelRow label="Time Zone">
-              <select className={selectCls} style={{ colorScheme: "light" }}
+              <SearchableSelect
                 value={bookTz}
-                onChange={e => setBookTz(e.target.value)}>
-                {bookingTimezones.map(z => (
-                  <option key={z.value} value={z.value}>{z.label}</option>
-                ))}
-              </select>
+                onChange={setBookTz}
+                options={bookingTimezones}
+                searchPlaceholder="Type a city or country..."
+              />
             </LabelRow>
           </div>
 
@@ -721,16 +780,14 @@ export default function BookingsPage() {
                   </span>
                 </div>
                 <div className="flex items-center gap-3 text-sm pt-1 border-t border-[#e4e7f2]">
-                  <select
-                    className="bg-[#ffffff] border border-[#e4e7f2] rounded-lg px-2 py-1 text-slate-700 text-xs outline-none focus:border-purple-500 flex-1"
-                    style={{ colorScheme: "light", background: "#ffffff" }}
-                    value={addPreviewTz}
-                    onChange={e => setAddPreviewTz(e.target.value)}
-                  >
-                    {bookingTimezones.filter(z => z.value !== biz.timezone && z.value !== "Asia/Kathmandu").map(z => (
-                      <option key={z.value} value={z.value}>{z.label}</option>
-                    ))}
-                  </select>
+                  <div className="flex-1 min-w-0">
+                    <SearchableSelect
+                      value={addPreviewTz}
+                      onChange={setAddPreviewTz}
+                      options={otherTimezones}
+                      searchPlaceholder="Type a city or country..."
+                    />
+                  </div>
                   <span className="text-purple-700 font-mono shrink-0">
                     {(() => {
                       const s = tzToTz(bookToronto.date, bookToronto.time, biz.timezone, addPreviewTz).time;
@@ -920,20 +977,35 @@ export default function BookingsPage() {
                             <input className={inputCls} placeholder="City, District"
                               value={editForm.clientBirthPlace} onChange={e => setEditForm(f => ({ ...f, clientBirthPlace: e.target.value }))} />
                           </LabelRow>
-                          <LabelRow label="Current Location">
-                            <input className={inputCls} placeholder="City, Country"
-                              value={editForm.clientCurrentLocation} onChange={e => setEditForm(f => ({ ...f, clientCurrentLocation: e.target.value }))} />
+                          <LabelRow label="Current Location (Country)">
+                            <SearchableSelect
+                              value={editForm.clientCurrentLocation}
+                              onChange={v => setEditForm(f => ({ ...f, clientCurrentLocation: v }))}
+                              options={editLocationOptions}
+                              placeholder="Select country"
+                              searchPlaceholder="Type a country name..."
+                            />
                           </LabelRow>
                         </div>
 
                         {/* Session details */}
                         <p className="text-slate-500 text-xs font-bold uppercase tracking-wider pt-1">Session</p>
                         <div className="grid grid-cols-2 gap-3">
-                          <LabelRow label="Date">
+                          <div className="col-span-2">
+                            <LabelRow label="Time Zone (for the date & time below)">
+                              <SearchableSelect
+                                value={editTz}
+                                onChange={changeEditTz}
+                                options={bookingTimezones}
+                                searchPlaceholder="Type a city or country..."
+                              />
+                            </LabelRow>
+                          </div>
+                          <LabelRow label={`Date (${getTzAbbr(editTz)})`}>
                             <input className={inputCls} type="date" style={{ colorScheme: "light" }}
                               value={editForm.date} onChange={e => setEditForm(f => ({ ...f, date: e.target.value }))} />
                           </LabelRow>
-                          <LabelRow label="Start Time">
+                          <LabelRow label={`Start Time (${getTzAbbr(editTz)})`}>
                             <input className={inputCls} type="time" style={{ colorScheme: "light" }}
                               value={editForm.startTime} onChange={e => setEditForm(f => ({ ...f, startTime: e.target.value }))} />
                           </LabelRow>
@@ -978,6 +1050,70 @@ export default function BookingsPage() {
                             </select>
                           </LabelRow>
                         </div>
+
+                        {/* Time preview — every row derives from the business
+                            storage time, so it's right whatever zone was typed in. */}
+                        {editStored && (
+                          <div className="p-3 rounded-xl bg-[#f1f3fa] border border-purple-500/20">
+                            <p className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-2">
+                              Time Preview
+                              <span className="text-slate-500 font-normal normal-case ml-1">· {editDur} min</span>
+                            </p>
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between text-sm">
+                                <span className="text-slate-600">
+                                  Business ({bizAbbr}){editClientTz === biz.timezone && <span className="text-green-700"> · client</span>}
+                                </span>
+                                <span className="text-slate-900 font-mono">
+                                  {tzFmt12(editStored.time)} – {tzFmt12(addMinutesToTime(editStored.time, editDur))} {bizAbbr}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between text-sm">
+                                <span className="text-slate-600">
+                                  Nepal (NPT){editClientTz === "Asia/Kathmandu" && <span className="text-green-700"> · client</span>}
+                                </span>
+                                <span className="text-amber-600 font-mono">
+                                  {(() => {
+                                    const s = tzToTz(editStored.date, editStored.time, biz.timezone, "Asia/Kathmandu").time;
+                                    return `${tzFmt12(s)} – ${tzFmt12(addMinutesToTime(s, editDur))} NPT`;
+                                  })()}
+                                </span>
+                              </div>
+                              {/* Only a distinct row — when the client shares the business or
+                                  Nepal zone the row above is marked instead of repeated. */}
+                              {editClientTz && editClientTz !== "Asia/Kathmandu" && editClientTz !== biz.timezone && (
+                                <div className="flex items-center justify-between text-sm">
+                                  <span className="text-slate-600 truncate">
+                                    Client · {editForm.clientCurrentLocation || tzLabel(editClientTz)}
+                                  </span>
+                                  <span className="text-green-700 font-mono shrink-0">
+                                    {(() => {
+                                      const s = tzToTz(editStored.date, editStored.time, biz.timezone, editClientTz).time;
+                                      return `${tzFmt12(s)} – ${tzFmt12(addMinutesToTime(s, editDur))} ${getTzAbbr(editClientTz)}`;
+                                    })()}
+                                  </span>
+                                </div>
+                              )}
+                              <div className="flex items-center gap-3 text-sm pt-1 border-t border-[#e4e7f2]">
+                                <div className="flex-1 min-w-0">
+                                  <SearchableSelect
+                                    value={editPreviewTz}
+                                    onChange={setEditPreviewTz}
+                                    options={otherTimezones}
+                                    searchPlaceholder="Type a city or country..."
+                                  />
+                                </div>
+                                <span className="text-purple-700 font-mono shrink-0">
+                                  {(() => {
+                                    const s = tzToTz(editStored.date, editStored.time, biz.timezone, editPreviewTz).time;
+                                    return `${tzFmt12(s)} – ${tzFmt12(addMinutesToTime(s, editDur))} ${getTzAbbr(editPreviewTz)}`;
+                                  })()}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
                         <LabelRow label="Admin Notes">
                           <textarea className={`${inputCls} resize-none`} rows={2}
                             value={editForm.adminNotes} onChange={e => setEditForm(f => ({ ...f, adminNotes: e.target.value }))} />

@@ -10,10 +10,10 @@ import type { BookingData, Lang } from "@/lib/booking-types";
 import { usePublicBiz } from "@/lib/public-biz";
 import { SERVICE_LABELS } from "@/lib/database.types";
 import {
-  COMMON_TIMEZONES, ALL_TIMEZONES, tzToTz,
-  getTzAbbr, fmt12, tzLabel, tzOffset, normalizeTz,
+  COMMON_TIMEZONES, tzToTz,
+  getTzAbbr, fmt12, tzLabel, normalizeTz,
 } from "@/lib/timezone";
-import { COUNTRIES } from "@/lib/countries";
+import { buildTzOptions } from "@/lib/tz-options";
 import SearchableSelect from "@/components/SearchableSelect";
 
 interface AvailableSlot {
@@ -174,28 +174,8 @@ export default function SlotStep({ booking, update, next, back, lang }: Props) {
     update({ date: null });
   };
 
-  // Every IANA zone, searchable. Country names are folded in as keywords so
-  // typing "nepal" finds Asia/Kathmandu, and the handful of shortcut zones we
-  // used to offer stay pinned at the top.
-  const tzOptions = useMemo(() => {
-    const countriesFor = new Map<string, string[]>();
-    for (const c of COUNTRIES) {
-      for (const z of c.zones ?? [c.tz]) {
-        if (!countriesFor.has(z)) countriesFor.set(z, []);
-        countriesFor.get(z)!.push(c.name);
-      }
-    }
-    const common = COMMON_TIMEZONES.map(z => z.value);
-    const commonSet = new Set(common);
-    const rest = ALL_TIMEZONES.filter(z => !commonSet.has(z));
-    const toOption = (z: string) => ({
-      value: z,
-      label: tzLabel(z),
-      hint: getTzAbbr(z),
-      keywords: `${z.replace(/[/_]/g, " ")} ${(countriesFor.get(z) ?? []).join(" ")} ${tzOffset(z)}`,
-    });
-    return [...common, ...rest].map(toOption);
-  }, []);
+  // Every IANA zone, searchable by city or country, shortcuts pinned on top.
+  const tzOptions = useMemo(() => buildTzOptions([...COMMON_TIMEZONES]), []);
 
   const tzAbbr = getTzAbbr(userTz);
   const isTorontoTz = userTz === biz.timezone;
