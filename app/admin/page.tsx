@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { format } from "date-fns";
 import { SERVICE_LABELS } from "@/lib/database.types";
-import { Clock, Wallet, RefreshCw, MessageCircle, CalendarDays } from "lucide-react";
+import { Clock, Wallet, RefreshCw, MessageCircle, CalendarDays, Globe, ArrowLeftRight } from "lucide-react";
 import { toWaNumber } from "@/lib/countries";
 import { bookingWhatsappMessage } from "@/lib/whatsapp";
 import { formatMoney } from "@/lib/currency";
-import { todayIn, fmt12 as tzFmt12, tzToTz, getTzAbbr } from "@/lib/timezone";
+import { todayIn, fmt12 as tzFmt12, tzToTz, getTzAbbr, normalizeTz } from "@/lib/timezone";
 import { useBusiness } from "@/lib/business";
 import { useRefreshOnFocus } from "@/lib/use-refresh";
 import { adToBs } from "@/lib/nepali-date";
@@ -25,7 +25,13 @@ interface Booking {
   currency: string | null;
   service_type: string;
   clients: { name: string; phone: string; birth_date: string | null; birth_time: string | null; birth_place: string | null; current_location: string | null; gender: string | null } | null;
+  // The booking's calendar date/time as seen in the viewer's chosen primary
+  // timezone — attached at fetch time so grouping and display never need to
+  // reconvert (and always agree with each other).
+  localDate?: string;
 }
+
+const NEPAL_TZ = "Asia/Kathmandu";
 
 function addDays(dateStr: string, n: number): string {
   const d = new Date(dateStr + "T12:00:00");
@@ -43,6 +49,42 @@ const STATUS_COLOR: Record<string, string> = {
 export default function AdminDashboard() {
   const { biz, settings } = useBusiness();
   const bizAbbr = getTzAbbr(biz.timezone);
+  const bizIsNepal = biz.timezone === NEPAL_TZ;
+  const primaryTzKey = `moonlight-admin-primary-tz:${biz.id}`;
+
+  // Which zone the VIEWER sees first. This admin is used from both Nepal and
+  // Canada, ~9h45m apart — "today" itself differs between them near either
+  // midnight, so this drives date grouping, not just which label comes first.
+  // Defaults to the business timezone (matches pre-existing behavior) until
+  // the detection effect below runs client-side.
+  const [primaryTz, setPrimaryTz] = useState(biz.timezone);
+
+  useEffect(() => {
+    if (bizIsNepal) return; // nothing to disambiguate — only one zone in play
+    let resolved: string | null = null;
+    try {
+      const stored = localStorage.getItem(primaryTzKey);
+      if (stored === NEPAL_TZ || stored === biz.timezone) resolved = stored;
+    } catch { /* localStorage unavailable — fall through to detection */ }
+    if (!resolved) {
+      try {
+        const detected = normalizeTz(Intl.DateTimeFormat().resolvedOptions().timeZone);
+        resolved = detected === NEPAL_TZ ? NEPAL_TZ : biz.timezone;
+      } catch { resolved = biz.timezone; }
+    }
+    setPrimaryTz(resolved);
+  }, [biz.timezone, bizIsNepal]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const secondaryTz = primaryTz === NEPAL_TZ ? biz.timezone : NEPAL_TZ;
+  const primaryAbbr = getTzAbbr(primaryTz);
+  const secondaryAbbr = getTzAbbr(secondaryTz);
+
+  const togglePrimaryTz = () => {
+    const next = primaryTz === NEPAL_TZ ? biz.timezone : NEPAL_TZ;
+    setPrimaryTz(next);
+    try { localStorage.setItem(primaryTzKey, next); } catch { /* best effort */ }
+  };
+
   const [weekBookings, setWeekBookings] = useState<Booking[]>([]);
   const [detail, setDetail] = useState<Booking | null>(null);
   const [stats, setStats] = useState({ today: 0, pending: 0, unpaid: 0 });
@@ -50,16 +92,24 @@ export default function AdminDashboard() {
 
   const load = async () => {
     setLoading(true);
-    const today = todayIn(biz.timezone);
-    const weekEnd = addDays(today, 6);
+    // "Today" and the week window are anchored to the VIEWER's primary zone.
+    const viewerToday = todayIn(primaryTz);
+    const viewerWeekEnd = addDays(viewerToday, 6);
+
+    // Bookings are stored on the BUSINESS calendar date, which can differ
+    // from the viewer's date near midnight in either zone. Query a
+    // business-date range padded a day on each side, then re-derive each
+    // booking's exact viewer-local date and filter/bucket by that.
+    const bizRangeStart = addDays(tzToTz(viewerToday, "00:00", primaryTz, biz.timezone).date, -1);
+    const bizRangeEnd = addDays(tzToTz(viewerWeekEnd, "23:59", primaryTz, biz.timezone).date, 1);
 
     const [{ data: week }, { data: pending }, { data: unpaid }] = await Promise.all([
       supabase
         .from("bookings")
         .select("*, clients(name, phone, birth_date, birth_time, birth_place, current_location, gender)")
         .eq("business_id", biz.id)
-        .gte("date", today)
-        .lte("date", weekEnd)
+        .gte("date", bizRangeStart)
+        .lte("date", bizRangeEnd)
         .neq("status", "cancelled")
         .order("date")
         .order("start_time"),
@@ -67,17 +117,20 @@ export default function AdminDashboard() {
       supabase.from("bookings").select("id").eq("business_id", biz.id).eq("payment_status", "unpaid").neq("status", "cancelled"),
     ]);
 
-    const all = (week as Booking[]) || [];
+    const all = ((week as Booking[]) || [])
+      .map(b => ({ ...b, localDate: tzToTz(b.date, b.start_time, biz.timezone, primaryTz).date }))
+      .filter(b => b.localDate! >= viewerToday && b.localDate! <= viewerWeekEnd);
+
     setWeekBookings(all);
     setStats({
-      today:   all.filter(b => b.date === today).length,
+      today:   all.filter(b => b.localDate === viewerToday).length,
       pending: pending?.length || 0,
       unpaid:  unpaid?.length || 0,
     });
     setLoading(false);
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [primaryTz]); // eslint-disable-line react-hooks/exhaustive-deps
   // The PWA is resumed rather than reloaded, so without this the week grid can
   // still be showing a previous day's sessions under "Today".
   useRefreshOnFocus(load);
@@ -98,11 +151,11 @@ export default function AdminDashboard() {
     window.open(`https://wa.me/${toWaNumber(b.clients.phone)}?text=${msg}`, "_blank");
   };
 
-  const today = todayIn(biz.timezone);
+  const viewerToday = todayIn(primaryTz);
 
-  // Build 7-day list with labels
+  // Build 7-day list with labels, in the VIEWER's calendar
   const weekDays = Array.from({ length: 7 }, (_, i) => {
-    const dateStr = addDays(today, i);
+    const dateStr = addDays(viewerToday, i);
     const jsDate = new Date(dateStr + "T12:00:00");
     const dayLabel =
       i === 0 ? "Today" :
@@ -112,11 +165,13 @@ export default function AdminDashboard() {
     return { dateStr, dayLabel, dateLabel, isToday: i === 0 };
   });
 
-  // Group by date, earliest scheduled time first within each day
+  // Group by the viewer-local date, earliest scheduled time (business clock,
+  // which sorts identically to any fixed zone's clock) first within each day
   const byDate: Record<string, Booking[]> = {};
   for (const b of weekBookings) {
-    if (!byDate[b.date]) byDate[b.date] = [];
-    byDate[b.date].push(b);
+    const key = b.localDate ?? b.date;
+    if (!byDate[key]) byDate[key] = [];
+    byDate[key].push(b);
   }
   for (const d in byDate) byDate[d].sort((a, b) => a.start_time.localeCompare(b.start_time));
 
@@ -131,9 +186,22 @@ export default function AdminDashboard() {
           <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
           <p className="text-slate-500 text-sm">{format(new Date(), "EEEE, MMMM d, yyyy")}</p>
         </div>
-        <button onClick={load} className="text-slate-600 hover:text-slate-900 transition-colors p-2 rounded-xl hover:bg-slate-100">
-          <RefreshCw size={18} />
-        </button>
+        <div className="flex items-center gap-2">
+          {!bizIsNepal && (
+            <button
+              onClick={togglePrimaryTz}
+              title="Switch which timezone is shown first"
+              className="flex items-center gap-1.5 text-xs font-semibold text-purple-700 bg-purple-500/10 border border-purple-500/30 px-3 py-1.5 rounded-lg hover:bg-purple-500/20 transition-all"
+            >
+              <Globe size={13} />
+              {primaryTz === NEPAL_TZ ? "Nepal" : "Business"} time first
+              <ArrowLeftRight size={12} />
+            </button>
+          )}
+          <button onClick={load} className="text-slate-600 hover:text-slate-900 transition-colors p-2 rounded-xl hover:bg-slate-100">
+            <RefreshCw size={18} />
+          </button>
+        </div>
       </div>
 
       {/* Stats */}
@@ -198,11 +266,15 @@ export default function AdminDashboard() {
                       const service = SERVICE_LABELS[b.service_type as keyof typeof SERVICE_LABELS];
                       return (
                         <div key={b.id} className="flex items-center gap-2 px-3 py-3 hover:bg-slate-50 transition-all cursor-pointer" onClick={() => setDetail(b)}>
-                          {/* Time */}
+                          {/* Time — primary zone first, matching whichever country opened this dashboard */}
                           <div className="min-w-[80px] shrink-0 leading-tight">
-                            <p className="text-slate-900 font-bold text-xs">{tzFmt12(b.start_time)} <span className="text-slate-500 font-normal">{bizAbbr}</span></p>
-                            {biz.timezone !== "Asia/Kathmandu" && (
-                              <p className="text-amber-600/80 text-[11px]">{tzFmt12(tzToTz(b.date, b.start_time, biz.timezone, "Asia/Kathmandu").time)} <span className="text-slate-500">NPT</span></p>
+                            <p className="text-slate-900 font-bold text-xs">
+                              {tzFmt12(tzToTz(b.date, b.start_time, biz.timezone, primaryTz).time)} <span className="text-slate-500 font-normal">{primaryAbbr}</span>
+                            </p>
+                            {!bizIsNepal && (
+                              <p className="text-amber-600/80 text-[11px]">
+                                {tzFmt12(tzToTz(b.date, b.start_time, biz.timezone, secondaryTz).time)} <span className="text-slate-500">{secondaryAbbr}</span>
+                              </p>
                             )}
                             <p className="text-slate-500 text-[11px]">{b.duration_minutes} min</p>
                           </div>
@@ -260,8 +332,10 @@ export default function AdminDashboard() {
             <div className="space-y-2 text-sm">
               {([
                 ["Service", SERVICE_LABELS[detail.service_type as keyof typeof SERVICE_LABELS]?.en || detail.service_type],
-                ["Date", detail.date],
-                ["Time", `${tzFmt12(detail.start_time)} ${bizAbbr} · ${detail.duration_minutes} min`],
+                ["Date", format(new Date((detail.localDate ?? detail.date) + "T12:00"), "MMM d, yyyy")],
+                ["Time", bizIsNepal
+                  ? `${tzFmt12(detail.start_time)} ${bizAbbr} · ${detail.duration_minutes} min`
+                  : `${tzFmt12(tzToTz(detail.date, detail.start_time, biz.timezone, primaryTz).time)} ${primaryAbbr} · ${tzFmt12(tzToTz(detail.date, detail.start_time, biz.timezone, secondaryTz).time)} ${secondaryAbbr} · ${detail.duration_minutes} min`],
                 ["Phone", detail.clients?.phone],
                 ["Birth Date", detail.clients?.birth_date],
                 ["Birth Date (BS)", detail.clients?.birth_date ? adToBs(detail.clients.birth_date) : null],

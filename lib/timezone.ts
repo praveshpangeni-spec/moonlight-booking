@@ -172,7 +172,15 @@ export function timezonesByRegion(): { region: string; zones: string[] }[] {
 }
 
 // Short timezone abbreviation for display (e.g. "EDT", "AEST").
+// A handful of zones ICU has no conventional short code for, so
+// timeZoneName:'short' falls back to a bare "GMT+5:45" — less recognizable
+// to users than the name they actually use day to day.
+const TZ_ABBR_OVERRIDE: Record<string, string> = {
+  'Asia/Kathmandu': 'NPT',
+};
+
 export function getTzAbbr(tz: string): string {
+  if (TZ_ABBR_OVERRIDE[tz]) return TZ_ABBR_OVERRIDE[tz];
   try {
     return new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'short' })
       .formatToParts(new Date())
