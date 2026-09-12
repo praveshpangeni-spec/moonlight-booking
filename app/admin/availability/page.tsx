@@ -207,7 +207,7 @@ export default function AvailabilityPage() {
       : null;
 
   return (
-    <div className="p-6 max-w-3xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-3xl mx-auto">
       <PageHeader
         icon={ClockIcon}
         title="Availability"

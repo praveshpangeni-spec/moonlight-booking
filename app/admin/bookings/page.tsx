@@ -530,7 +530,7 @@ export default function BookingsPage() {
   })();
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-5xl mx-auto">
       <PageHeader
         icon={CalendarIcon}
         title="Bookings"
@@ -762,7 +762,7 @@ export default function BookingsPage() {
                 )}
               </>
             ) : (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <LabelRow label={`Start Time (${bookTzAbbr}) *`}>
                   <input className={inputCls} type="time" style={{ colorScheme: "light" }}
                     value={addForm.startTime}
@@ -978,7 +978,7 @@ export default function BookingsPage() {
                       <div className="space-y-3">
                         {/* Client details */}
                         <p className="text-slate-500 text-xs font-bold uppercase tracking-wider">Client</p>
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <LabelRow label="Name">
                             <input className={inputCls}
                               value={editForm.clientName} onChange={e => setEditForm(f => ({ ...f, clientName: e.target.value }))} />
@@ -1021,7 +1021,7 @@ export default function BookingsPage() {
 
                         {/* Session details */}
                         <p className="text-slate-500 text-xs font-bold uppercase tracking-wider pt-1">Session</p>
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div className="col-span-2">
                             <LabelRow label="Time Zone (for the date & time below)">
                               <SearchableSelect

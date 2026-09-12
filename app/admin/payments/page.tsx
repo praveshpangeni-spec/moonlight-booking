@@ -158,7 +158,7 @@ export default function PaymentsPage() {
   const unpaidCount = unpaidList.length;
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-4xl mx-auto">
       <PageHeader icon={Wallet} title="Payments" subtitle="by consultation date" />
 
       {/* Range tabs */}

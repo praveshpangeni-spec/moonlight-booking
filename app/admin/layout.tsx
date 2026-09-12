@@ -6,7 +6,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { BusinessProvider } from "@/lib/business";
 import {
-  LayoutDashboard, Calendar, Clock, Users, Wallet, LogOut, Menu, X, BadgeCheck, Settings,
+  LayoutDashboard, Calendar, Clock, Users, Wallet, LogOut, X, BadgeCheck, Settings, MoreHorizontal,
 } from "lucide-react";
 
 const NAV = [
@@ -18,6 +18,11 @@ const NAV = [
   { href: "/admin/setup", label: "Setup", icon: Settings },
   { href: "/admin/subscription", label: "Subscription", icon: BadgeCheck },
 ];
+
+// The 4 tabs used every day get a thumb-reachable bottom bar, like a native
+// app; everything else (used far less often) sits behind "More".
+const MOBILE_PRIMARY = [NAV[0], NAV[1], NAV[3], NAV[4]]; // Dashboard, Bookings, Clients, Payments
+const MOBILE_MORE = [NAV[2], NAV[5], NAV[6]];             // Availability, Setup, Subscription
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -96,32 +101,66 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
       </aside>
 
-      {/* Mobile top bar */}
-      <div className="pwa-safe-top md:hidden fixed top-0 left-0 right-0 z-50 bg-[#ffffff]/90 backdrop-blur-md border-b border-[#e4e7f2] px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-purple-600 to-violet-500 flex items-center justify-center text-sm">✨</div>
-          <span className="text-slate-900 font-bold text-sm">Admin</span>
-        </div>
-        <button
-          onClick={() => setOpen(!open)}
-          className="text-slate-600 p-1.5 -mr-1.5 rounded-lg hover:bg-slate-100 transition-colors"
-        >
-          {open ? <X size={20} /> : <Menu size={20} />}
-        </button>
+      {/* Mobile top bar — branding only; navigation lives in the bottom tab bar */}
+      <div className="pwa-safe-top md:hidden fixed top-0 left-0 right-0 z-40 bg-[#ffffff]/90 backdrop-blur-md border-b border-[#e4e7f2] px-4 py-3 flex items-center gap-2">
+        <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-purple-600 to-violet-500 flex items-center justify-center text-sm">✨</div>
+        <span className="text-slate-900 font-bold text-sm">Astro Booking</span>
       </div>
 
-      {/* Mobile drawer */}
+      {/* Mobile bottom tab bar — thumb-reachable, like a native app */}
+      <nav className="admin-bottom-nav md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#ffffff]/95 backdrop-blur-md border-t border-[#e4e7f2] grid grid-cols-5">
+        {MOBILE_PRIMARY.map(({ href, label, icon: Icon }) => {
+          const active = pathname === href;
+          return (
+            <Link
+              key={href}
+              href={href}
+              onClick={() => setOpen(false)}
+              className={`relative flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-medium transition-colors ${
+                active ? "text-purple-700" : "text-slate-500"
+              }`}
+            >
+              {active && <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[3px] rounded-full bg-purple-600" />}
+              <Icon size={20} strokeWidth={active ? 2.25 : 2} />
+              {label}
+            </Link>
+          );
+        })}
+        <button
+          onClick={() => setOpen(o => !o)}
+          className={`relative flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-medium transition-colors ${
+            open || MOBILE_MORE.some(n => n.href === pathname) ? "text-purple-700" : "text-slate-500"
+          }`}
+        >
+          {(open || MOBILE_MORE.some(n => n.href === pathname)) && (
+            <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[3px] rounded-full bg-purple-600" />
+          )}
+          <MoreHorizontal size={20} strokeWidth={open ? 2.25 : 2} />
+          More
+        </button>
+      </nav>
+
+      {/* "More" bottom sheet — the tabs used rarely enough not to need a thumb slot */}
       {open && (
         <div
           className="md:hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[2px] transition-opacity"
           onClick={() => setOpen(false)}
         >
           <div
-            className="admin-drawer w-64 h-full bg-[#ffffff] border-r border-[#e4e7f2] px-3 pb-4 shadow-xl transition-transform"
+            className="admin-sheet fixed left-0 right-0 bottom-0 bg-[#ffffff] rounded-t-2xl border-t border-[#e4e7f2] px-3 pt-2 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <nav className="space-y-0.5">
-              {nav.map(({ href, label, icon: Icon }) => {
+            <div className="flex items-center justify-center relative mb-2">
+              <div className="w-9 h-1 rounded-full bg-slate-200" />
+              <button
+                onClick={() => setOpen(false)}
+                className="absolute right-0 text-slate-400 hover:text-slate-600 p-1 -mr-1 rounded-lg transition-colors"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <nav className="space-y-0.5 pb-2">
+              {MOBILE_MORE.map(({ href, label, icon: Icon }) => {
                 const active = pathname === href;
                 return (
                   <Link
@@ -129,7 +168,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     href={href}
                     onClick={() => setOpen(false)}
                     className={`relative flex items-center gap-3 pl-3.5 pr-3 py-3 rounded-lg text-sm font-medium transition-colors ${
-                      active ? "bg-purple-500/10 text-purple-700" : "text-slate-500 hover:text-slate-800 hover:bg-slate-50"
+                      active ? "bg-purple-500/10 text-purple-700" : "text-slate-600 hover:bg-slate-50"
                     }`}
                   >
                     {active && <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-purple-600" />}

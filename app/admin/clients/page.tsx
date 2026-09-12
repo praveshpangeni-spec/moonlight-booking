@@ -119,7 +119,7 @@ export default function ClientsPage() {
   };
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-4xl mx-auto">
       <PageHeader
         icon={Users}
         title="Clients"
@@ -414,7 +414,7 @@ function FollowUpModal({
           <button onClick={onClose} className="text-slate-500 hover:text-slate-900"><X size={18} /></button>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="col-span-2">
             <label className="text-slate-500 text-xs mb-1 block">Service</label>
             <select className={inputCls} style={{ colorScheme: "light" }}

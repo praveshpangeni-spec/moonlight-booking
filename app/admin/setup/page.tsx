@@ -128,7 +128,7 @@ export default function SetupPage() {
   if (loading) return <div className="p-10 text-center text-slate-500">Loading…</div>;
 
   return (
-    <div className="p-6 max-w-3xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-3xl mx-auto">
       <PageHeader icon={Settings} title="Setup" subtitle="Your services and payment details — shown on your booking page" />
 
       {error && <p className="text-red-600 text-sm mb-4">{error}</p>}

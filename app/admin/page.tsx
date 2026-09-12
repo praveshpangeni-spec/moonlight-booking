@@ -181,7 +181,7 @@ export default function AdminDashboard() {
     formatMoney(b.amount, b.currency || (b.payment_method === "paypal" ? "USD" : "NPR"));
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-4xl mx-auto">
       <PageHeader
         icon={LayoutDashboard}
         title="Dashboard"
