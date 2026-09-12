@@ -24,7 +24,7 @@ interface Booking {
   amount: number;
   currency: string | null;
   service_type: string;
-  clients: { name: string; phone: string; birth_date: string | null; birth_time: string | null; birth_place: string | null; current_location: string | null; gender: string | null } | null;
+  clients: { name: string; phone: string; birth_date: string | null; birth_time: string | null; birth_place: string | null; current_location: string | null; timezone: string | null; gender: string | null } | null;
   // The booking's calendar date/time as seen in the viewer's chosen primary
   // timezone — attached at fetch time so grouping and display never need to
   // reconvert (and always agree with each other).
@@ -106,7 +106,7 @@ export default function AdminDashboard() {
     const [{ data: week }, { data: pending }, { data: unpaid }] = await Promise.all([
       supabase
         .from("bookings")
-        .select("*, clients(name, phone, birth_date, birth_time, birth_place, current_location, gender)")
+        .select("*, clients(name, phone, birth_date, birth_time, birth_place, current_location, timezone, gender)")
         .eq("business_id", biz.id)
         .gte("date", bizRangeStart)
         .lte("date", bizRangeEnd)
@@ -147,6 +147,7 @@ export default function AdminDashboard() {
       birthTime: b.clients.birth_time,
       birthPlace: b.clients.birth_place,
       clientLocation: b.clients.current_location,
+      clientTimezone: b.clients.timezone,
     }));
     window.open(`https://wa.me/${toWaNumber(b.clients.phone)}?text=${msg}`, "_blank");
   };

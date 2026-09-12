@@ -34,7 +34,7 @@ interface Booking {
   service_type: string;
   client_notes: string | null;
   admin_notes: string | null;
-  clients: { id: string; name: string; phone: string; birth_date: string | null; birth_time: string | null; birth_place: string; current_location: string | null; gender: string | null } | null;
+  clients: { id: string; name: string; phone: string; birth_date: string | null; birth_time: string | null; birth_place: string; current_location: string | null; timezone: string | null; gender: string | null } | null;
 }
 
 const STATUS_TABS: { key: Status; label: string }[] = [
@@ -67,6 +67,7 @@ const DEFAULT_ADD = {
   clientName: "", clientPhone: "", clientCountryCode: "+977",
   clientBirthDate: "", clientBirthDateLabel: "", clientBirthTime: "", clientBirthPlace: "",
   clientCurrentLocation: "",
+  clientTimezone: "",
   familyMembers: [] as FamilyMember[],
   service: "birth_chart" as ServiceType,
   date: format(new Date(), "yyyy-MM-dd"),
@@ -152,7 +153,7 @@ export default function BookingsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({
     date: "", startTime: "", duration: "", status: "", paymentMethod: "", paymentStatus: "", amount: "", currency: "NPR", adminNotes: "",
-    clientName: "", clientPhone: "", clientBirthDate: "", clientBirthTime: "", clientBirthPlace: "", clientCurrentLocation: "",
+    clientName: "", clientPhone: "", clientBirthDate: "", clientBirthTime: "", clientBirthPlace: "", clientCurrentLocation: "", clientTimezone: "",
   });
   const [editSaving, setEditSaving] = useState(false);
   // Timezone the admin types the edited date/time in (converted back to the
@@ -164,7 +165,7 @@ export default function BookingsPage() {
     setLoading(true);
     let q = supabase
       .from("bookings")
-      .select("*, clients(id, name, phone, birth_date, birth_time, birth_place, current_location, gender)")
+      .select("*, clients(id, name, phone, birth_date, birth_time, birth_place, current_location, timezone, gender)")
       .eq("business_id", biz.id)
       .order("date", { ascending: false })
       .order("start_time");
@@ -321,6 +322,7 @@ export default function BookingsPage() {
             birth_place: person.birthPlace.trim(),
             gender: person.gender?.trim() || null,
             current_location: clientCurrentLocation.trim() || null,
+            timezone: addForm.clientTimezone.trim() || null,
             source: "web" as const,
           } as never)
           .select("id").single();
@@ -404,6 +406,8 @@ export default function BookingsPage() {
       clientBirthPlace: b.clients?.birth_place || "",
       // normalize a legacy "City, Country" value to the country itself
       clientCurrentLocation: clientLocationCountry(b.clients?.current_location) ?? b.clients?.current_location ?? "",
+      // prefer the explicit stored zone; fall back to the country's default for older rows
+      clientTimezone: b.clients?.timezone || clientLocationTz(b.clients?.current_location) || "",
     });
   };
 
@@ -457,6 +461,7 @@ export default function BookingsPage() {
         birth_time:  editForm.clientBirthTime || null,
         birth_place: editForm.clientBirthPlace.trim() || null,
         current_location: editForm.clientCurrentLocation.trim() || null,
+        timezone: editForm.clientTimezone.trim() || null,
       }).eq("id", b.clients.id);
     }
     // Move / retitle its calendar event (found by original name + date + time)
@@ -511,7 +516,9 @@ export default function BookingsPage() {
   const editStored = (editForm.date && editForm.startTime)
     ? tzToTz(editForm.date, editForm.startTime, editTz, biz.timezone)
     : null;
-  const editClientTz = clientLocationTz(editForm.clientCurrentLocation);
+  const editClientTz = editForm.clientTimezone || clientLocationTz(editForm.clientCurrentLocation);
+  // Plain country list, used by the Add form (no pre-existing value to preserve).
+  const countryOptions = COUNTRIES.map(c => ({ value: c.name, label: c.name, prefix: c.flag, keywords: c.code }));
   // Country list for the edit form. A legacy free-text location that isn't a
   // known country is kept as its own entry so editing can't silently drop it.
   const editLocationOptions = (() => {
@@ -587,13 +594,24 @@ export default function BookingsPage() {
                 value={addForm.clientBirthPlace}
                 onChange={e => setAddForm(f => ({ ...f, clientBirthPlace: e.target.value }))} />
             </LabelRow>
-            <div className="sm:col-span-2">
-              <LabelRow label="Current Location (City, Country)">
-                <input className={inputCls} placeholder="e.g. Oslo, Norway"
-                  value={addForm.clientCurrentLocation}
-                  onChange={e => setAddForm(f => ({ ...f, clientCurrentLocation: e.target.value }))} />
-              </LabelRow>
-            </div>
+            <LabelRow label="Current Location (Country)">
+              <SearchableSelect
+                value={addForm.clientCurrentLocation}
+                onChange={v => setAddForm(f => ({ ...f, clientCurrentLocation: v, clientTimezone: tzForCountry(v) || f.clientTimezone }))}
+                options={countryOptions}
+                placeholder="Select country"
+                searchPlaceholder="Type a country name..."
+              />
+            </LabelRow>
+            <LabelRow label="Client's Time Zone">
+              <SearchableSelect
+                value={addForm.clientTimezone}
+                onChange={v => setAddForm(f => ({ ...f, clientTimezone: v }))}
+                options={bookingTimezones}
+                placeholder="Select timezone"
+                searchPlaceholder="Type a city or country..."
+              />
+            </LabelRow>
           </div>
 
           {/* Family members — same slot, own birth details. Booked with the primary
@@ -980,10 +998,19 @@ export default function BookingsPage() {
                           <LabelRow label="Current Location (Country)">
                             <SearchableSelect
                               value={editForm.clientCurrentLocation}
-                              onChange={v => setEditForm(f => ({ ...f, clientCurrentLocation: v }))}
+                              onChange={v => setEditForm(f => ({ ...f, clientCurrentLocation: v, clientTimezone: tzForCountry(v) || f.clientTimezone }))}
                               options={editLocationOptions}
                               placeholder="Select country"
                               searchPlaceholder="Type a country name..."
+                            />
+                          </LabelRow>
+                          <LabelRow label="Client's Time Zone">
+                            <SearchableSelect
+                              value={editForm.clientTimezone}
+                              onChange={v => setEditForm(f => ({ ...f, clientTimezone: v }))}
+                              options={bookingTimezones}
+                              placeholder="Select timezone"
+                              searchPlaceholder="Type a city or country..."
                             />
                           </LabelRow>
                         </div>
@@ -1177,7 +1204,7 @@ export default function BookingsPage() {
 
                         {/* Utility: WhatsApp */}
                         {b.clients?.phone && (
-                          <a href={`https://wa.me/${toWaNumber(b.clients.phone)}?text=${encodeURIComponent(bookingWhatsappMessage(b.clients.name, b.date, b.start_time, { whatsappNumber: settings.whatsapp_number, template: settings.wa_template, storageTz: biz.timezone, businessName: biz.name, birthDate: b.clients.birth_date, birthDateBs: b.clients.birth_date ? adToBs(b.clients.birth_date) : null, birthTime: b.clients.birth_time, birthPlace: b.clients.birth_place, clientLocation: b.clients.current_location }))}`}
+                          <a href={`https://wa.me/${toWaNumber(b.clients.phone)}?text=${encodeURIComponent(bookingWhatsappMessage(b.clients.name, b.date, b.start_time, { whatsappNumber: settings.whatsapp_number, template: settings.wa_template, storageTz: biz.timezone, businessName: biz.name, birthDate: b.clients.birth_date, birthDateBs: b.clients.birth_date ? adToBs(b.clients.birth_date) : null, birthTime: b.clients.birth_time, birthPlace: b.clients.birth_place, clientLocation: b.clients.current_location, clientTimezone: b.clients.timezone }))}`}
                             target="_blank"
                             className="flex items-center gap-1.5 text-xs font-semibold text-[#22c55e] bg-green-500/10 border border-green-500/30 px-3 py-1.5 rounded-lg hover:bg-green-500/20 transition-all ml-auto">
                             <MessageCircle size={13} /> WhatsApp

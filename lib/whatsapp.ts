@@ -16,6 +16,9 @@ export interface WaOptions {
   birthPlace?: string | null;
   clientLocation?: string | null; // client's current location ("City, Country") —
                                    // drives which country's time the message quotes
+  clientTimezone?: string | null; // explicit IANA zone, e.g. for a US client in
+                                   // a specific state — takes priority over the
+                                   // country-derived zone above
 }
 
 const DAYS_NE = ["आइतबार", "सोमबार", "मंगलबार", "बुधबार", "बिहीबार", "शुक्रबार", "शनिबार"];
@@ -66,8 +69,8 @@ export function bookingWhatsappMessage(
   // Show the appointment in the CLIENT's own local time when we know their
   // country; otherwise fall back to Nepal time as before.
   const loc = timezoneForLocation(opts.clientLocation);
-  const targetTz = loc?.tz || NEPAL_TZ;
-  const targetLabel = loc?.labelNe || "नेपाली";
+  const targetTz = opts.clientTimezone || loc?.tz || NEPAL_TZ;
+  const targetLabel = loc?.labelNe || (opts.clientTimezone ? "स्थानीय" : "नेपाली");
   const { date, time } = tzToTz(storedDate, storedStartTime, fromTz, targetTz);
   const [y, mo, d] = date.split("-").map(Number);
   const dayNe = DAYS_NE[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()];
