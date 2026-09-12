@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useBusiness, type Service } from "@/lib/business";
-import { Plus, Save, Trash2, Upload } from "lucide-react";
+import { Plus, Save, Trash2, Upload, Settings } from "lucide-react";
+import PageHeader from "@/components/admin/PageHeader";
 
 // Owner self-service setup: their services (product list) and payment details
 // (eSewa number + QR, PayPal link, bank, WhatsApp, international amounts).
@@ -128,8 +129,7 @@ export default function SetupPage() {
 
   return (
     <div className="p-6 max-w-3xl mx-auto">
-      <h1 className="text-2xl font-bold text-slate-900 mb-1">Setup</h1>
-      <p className="text-slate-500 text-sm mb-6">Your services and payment details — shown on your booking page</p>
+      <PageHeader icon={Settings} title="Setup" subtitle="Your services and payment details — shown on your booking page" />
 
       {error && <p className="text-red-600 text-sm mb-4">{error}</p>}
       {notice && <p className="text-green-700 text-sm mb-4">{notice}</p>}

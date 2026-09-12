@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { format } from "date-fns";
 import { SERVICE_LABELS } from "@/lib/database.types";
-import { Search, ChevronDown, ChevronUp, Phone, MapPin, Calendar, MessageCircle, Trash2, Loader2, Clock, User, CalendarPlus, X } from "lucide-react";
+import { Search, ChevronDown, ChevronUp, Phone, MapPin, Calendar, MessageCircle, Trash2, Loader2, Clock, User, CalendarPlus, X, Users } from "lucide-react";
+import PageHeader from "@/components/admin/PageHeader";
 import { toWaNumber } from "@/lib/countries";
 import { useBusiness, type Business, type Service } from "@/lib/business";
 import { useRefreshOnFocus } from "@/lib/use-refresh";
@@ -119,10 +120,11 @@ export default function ClientsPage() {
 
   return (
     <div className="p-6 max-w-4xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">Clients</h1>
-        <span className="text-slate-500 text-sm">{clients.length} total</span>
-      </div>
+      <PageHeader
+        icon={Users}
+        title="Clients"
+        subtitle={`${clients.length} total`}
+      />
 
       {/* Search */}
       <div className="flex items-center gap-2 bg-[#ffffff] border border-[#e4e7f2] rounded-xl px-4 py-2.5 mb-5">

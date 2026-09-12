@@ -58,35 +58,38 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <BusinessProvider>
     <div className="min-h-screen bg-[#f4f6fb] flex">
       {/* Sidebar — desktop */}
-      <aside className="hidden md:flex flex-col w-56 border-r border-[#e4e7f2] bg-[#ffffff] shrink-0">
-        <div className="p-5 border-b border-[#e4e7f2]">
-          <div className="text-2xl mb-1">✨</div>
-          <p className="text-slate-900 font-bold text-sm">Astro Booking</p>
-          <p className="text-amber-600 text-xs">Admin Panel</p>
+      <aside className="hidden md:flex flex-col w-60 border-r border-[#e4e7f2] bg-[#ffffff] shrink-0">
+        <div className="px-5 py-5 flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-purple-600 to-violet-500 flex items-center justify-center text-base shrink-0">✨</div>
+          <div className="min-w-0">
+            <p className="text-slate-900 font-bold text-sm leading-tight truncate">Astro Booking</p>
+            <p className="text-slate-400 text-[11px] leading-tight">Admin Panel</p>
+          </div>
         </div>
-        <nav className="flex-1 p-3 space-y-1">
+        <nav className="flex-1 px-3 space-y-0.5">
           {nav.map(({ href, label, icon: Icon }) => {
             const active = pathname === href;
             return (
               <Link
                 key={href}
                 href={href}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                className={`relative flex items-center gap-3 pl-3.5 pr-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                   active
-                    ? "bg-purple-600/20 text-purple-700 border border-purple-600/30"
-                    : "text-slate-600 hover:text-slate-800 hover:bg-slate-100"
+                    ? "bg-purple-500/10 text-purple-700"
+                    : "text-slate-500 hover:text-slate-800 hover:bg-slate-50"
                 }`}
               >
-                <Icon size={17} />
+                {active && <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full bg-purple-600" />}
+                <Icon size={17} strokeWidth={active ? 2.25 : 2} />
                 {label}
               </Link>
             );
           })}
         </nav>
-        <div className="p-3 border-t border-[#e4e7f2]">
+        <div className="p-3 mt-2 border-t border-[#e4e7f2]">
           <button
             onClick={signOut}
-            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-500 hover:text-red-600 hover:bg-red-500/10 w-full transition-all"
+            className="flex items-center gap-3 pl-3.5 pr-3 py-2.5 rounded-lg text-sm text-slate-400 hover:text-red-600 hover:bg-red-500/5 w-full transition-colors"
           >
             <LogOut size={17} /> Sign Out
           </button>
@@ -94,21 +97,30 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </aside>
 
       {/* Mobile top bar */}
-      <div className="pwa-safe-top md:hidden fixed top-0 left-0 right-0 z-50 bg-[#ffffff] border-b border-[#e4e7f2] px-4 py-3 flex items-center justify-between">
+      <div className="pwa-safe-top md:hidden fixed top-0 left-0 right-0 z-50 bg-[#ffffff]/90 backdrop-blur-md border-b border-[#e4e7f2] px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="text-xl">✨</span>
+          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-purple-600 to-violet-500 flex items-center justify-center text-sm">✨</div>
           <span className="text-slate-900 font-bold text-sm">Admin</span>
         </div>
-        <button onClick={() => setOpen(!open)} className="text-slate-600">
-          {open ? <X size={22} /> : <Menu size={22} />}
+        <button
+          onClick={() => setOpen(!open)}
+          className="text-slate-600 p-1.5 -mr-1.5 rounded-lg hover:bg-slate-100 transition-colors"
+        >
+          {open ? <X size={20} /> : <Menu size={20} />}
         </button>
       </div>
 
       {/* Mobile drawer */}
       {open && (
-        <div className="md:hidden fixed inset-0 z-40 bg-black/60" onClick={() => setOpen(false)}>
-          <div className="admin-drawer w-56 h-full bg-[#ffffff] border-r border-[#e4e7f2] px-4 pb-4" onClick={(e) => e.stopPropagation()}>
-            <nav className="space-y-1">
+        <div
+          className="md:hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[2px] transition-opacity"
+          onClick={() => setOpen(false)}
+        >
+          <div
+            className="admin-drawer w-64 h-full bg-[#ffffff] border-r border-[#e4e7f2] px-3 pb-4 shadow-xl transition-transform"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <nav className="space-y-0.5">
               {nav.map(({ href, label, icon: Icon }) => {
                 const active = pathname === href;
                 return (
@@ -116,20 +128,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     key={href}
                     href={href}
                     onClick={() => setOpen(false)}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                      active ? "bg-purple-600/20 text-purple-700" : "text-slate-600 hover:text-slate-800"
+                    className={`relative flex items-center gap-3 pl-3.5 pr-3 py-3 rounded-lg text-sm font-medium transition-colors ${
+                      active ? "bg-purple-500/10 text-purple-700" : "text-slate-500 hover:text-slate-800 hover:bg-slate-50"
                     }`}
                   >
-                    <Icon size={17} /> {label}
+                    {active && <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-purple-600" />}
+                    <Icon size={18} strokeWidth={active ? 2.25 : 2} /> {label}
                   </Link>
                 );
               })}
-              <button
-                onClick={signOut}
-                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-500 hover:text-red-600 w-full mt-4"
-              >
-                <LogOut size={17} /> Sign Out
-              </button>
+              <div className="border-t border-[#e4e7f2] mt-2 pt-2">
+                <button
+                  onClick={signOut}
+                  className="flex items-center gap-3 pl-3.5 pr-3 py-3 rounded-lg text-sm text-slate-400 hover:text-red-600 w-full transition-colors"
+                >
+                  <LogOut size={18} /> Sign Out
+                </button>
+              </div>
             </nav>
           </div>
         </div>

@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { format } from "date-fns";
 import { SERVICE_LABELS } from "@/lib/database.types";
 import { Wallet, TrendingUp, Clock, CheckCircle, Search } from "lucide-react";
+import PageHeader from "@/components/admin/PageHeader";
 import { useBusiness } from "@/lib/business";
 import { useRefreshOnFocus } from "@/lib/use-refresh";
 import { todayIn } from "@/lib/timezone";
@@ -158,10 +159,7 @@ export default function PaymentsPage() {
 
   return (
     <div className="p-6 max-w-4xl mx-auto">
-      <div className="flex items-baseline justify-between mb-6 gap-3 flex-wrap">
-        <h1 className="text-2xl font-bold text-slate-900">Payments</h1>
-        <p className="text-slate-500 text-xs">by consultation date</p>
-      </div>
+      <PageHeader icon={Wallet} title="Payments" subtitle="by consultation date" />
 
       {/* Range tabs */}
       <div className="flex gap-2 mb-3 overflow-x-auto pb-1">

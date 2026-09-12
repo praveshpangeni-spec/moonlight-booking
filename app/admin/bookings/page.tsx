@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { format } from "date-fns";
 import { SERVICE_LABELS, type ServiceType } from "@/lib/database.types";
-import { CheckCircle, Wallet, MessageCircle, ChevronDown, ChevronUp, Search, Plus, Pencil, Save, X, Trash2 } from "lucide-react";
+import { CheckCircle, Wallet, MessageCircle, ChevronDown, ChevronUp, Search, Plus, Pencil, Save, X, Trash2, Calendar as CalendarIcon } from "lucide-react";
+import PageHeader from "@/components/admin/PageHeader";
 import { toWaNumber, tzForCountry, countryByName, COUNTRIES } from "@/lib/countries";
 import { tzToTz, fmt12 as tzFmt12, getTzAbbr, todayIn, currentTimeIn, COMMON_TIMEZONES, tzLabel } from "@/lib/timezone";
 import { buildTzOptions } from "@/lib/tz-options";
@@ -530,18 +531,21 @@ export default function BookingsPage() {
 
   return (
     <div className="p-6 max-w-5xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">Bookings</h1>
-        <button
-          onClick={() => { setShowAdd(p => !p); setAddError(""); setAddAvailSlots([]); setAddForm({ ...DEFAULT_ADD, currency: biz.currency || "NPR" }); setBookTz(biz.timezone); }}
-          className={`flex items-center gap-2 text-sm font-semibold px-4 py-2 rounded-xl border transition-all ${
-            showAdd ? "border-purple-500 bg-purple-500/10 text-purple-700" : "border-[#e4e7f2] text-slate-700 hover:border-purple-500/40"
-          }`}
-        >
-          <Plus size={15} /> New Booking
-        </button>
-      </div>
+      <PageHeader
+        icon={CalendarIcon}
+        title="Bookings"
+        subtitle={`${filtered.length} ${filtered.length === 1 ? "booking" : "bookings"}`}
+        actions={
+          <button
+            onClick={() => { setShowAdd(p => !p); setAddError(""); setAddAvailSlots([]); setAddForm({ ...DEFAULT_ADD, currency: biz.currency || "NPR" }); setBookTz(biz.timezone); }}
+            className={`flex items-center gap-2 text-sm font-semibold px-4 py-2 rounded-xl border transition-all ${
+              showAdd ? "border-purple-500 bg-purple-500/10 text-purple-700" : "border-[#e4e7f2] text-slate-700 hover:border-purple-500/40"
+            }`}
+          >
+            <Plus size={15} /> New Booking
+          </button>
+        }
+      />
 
       {/* ── Add Booking Form ── */}
       {showAdd && (

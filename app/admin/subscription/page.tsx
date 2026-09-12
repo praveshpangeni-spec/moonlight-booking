@@ -2,6 +2,7 @@
 
 import { useBusiness } from "@/lib/business";
 import { BadgeCheck, CalendarClock, AlertTriangle } from "lucide-react";
+import PageHeader from "@/components/admin/PageHeader";
 
 // Read-only subscription view for the business owner.
 export default function SubscriptionPage() {
@@ -20,8 +21,7 @@ export default function SubscriptionPage() {
 
   return (
     <div className="p-6 max-w-lg mx-auto">
-      <h1 className="text-2xl font-bold text-slate-900 mb-1">Subscription</h1>
-      <p className="text-slate-500 text-sm mb-6">{biz.name}</p>
+      <PageHeader icon={BadgeCheck} title="Subscription" subtitle={biz.name} />
 
       <div className={`cosmic-card p-6 border-l-2 ${
         state === "active" ? "border-l-green-500" :

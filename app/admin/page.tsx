@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { format } from "date-fns";
 import { SERVICE_LABELS } from "@/lib/database.types";
-import { Clock, Wallet, RefreshCw, MessageCircle, CalendarDays, Globe, ArrowLeftRight } from "lucide-react";
+import { Clock, Wallet, RefreshCw, MessageCircle, CalendarDays, Globe, ArrowLeftRight, LayoutDashboard } from "lucide-react";
+import PageHeader from "@/components/admin/PageHeader";
 import { toWaNumber } from "@/lib/countries";
 import { bookingWhatsappMessage } from "@/lib/whatsapp";
 import { formatMoney } from "@/lib/currency";
@@ -181,29 +182,29 @@ export default function AdminDashboard() {
 
   return (
     <div className="p-6 max-w-4xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
-          <p className="text-slate-500 text-sm">{format(new Date(), "EEEE, MMMM d, yyyy")}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          {!bizIsNepal && (
-            <button
-              onClick={togglePrimaryTz}
-              title="Switch which timezone is shown first"
-              className="flex items-center gap-1.5 text-xs font-semibold text-purple-700 bg-purple-500/10 border border-purple-500/30 px-3 py-1.5 rounded-lg hover:bg-purple-500/20 transition-all"
-            >
-              <Globe size={13} />
-              {primaryTz === NEPAL_TZ ? "Nepal" : "Business"} time first
-              <ArrowLeftRight size={12} />
+      <PageHeader
+        icon={LayoutDashboard}
+        title="Dashboard"
+        subtitle={format(new Date(), "EEEE, MMMM d, yyyy")}
+        actions={
+          <>
+            {!bizIsNepal && (
+              <button
+                onClick={togglePrimaryTz}
+                title="Switch which timezone is shown first"
+                className="flex items-center gap-1.5 text-xs font-semibold text-purple-700 bg-purple-500/10 border border-purple-500/30 px-3 py-1.5 rounded-lg hover:bg-purple-500/20 transition-all"
+              >
+                <Globe size={13} />
+                {primaryTz === NEPAL_TZ ? "Nepal" : "Business"} time first
+                <ArrowLeftRight size={12} />
+              </button>
+            )}
+            <button onClick={load} className="text-slate-600 hover:text-slate-900 transition-colors p-2 rounded-xl hover:bg-slate-100">
+              <RefreshCw size={18} />
             </button>
-          )}
-          <button onClick={load} className="text-slate-600 hover:text-slate-900 transition-colors p-2 rounded-xl hover:bg-slate-100">
-            <RefreshCw size={18} />
-          </button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-4 mb-8">

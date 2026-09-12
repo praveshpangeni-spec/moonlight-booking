@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { Plus, Trash2, EyeOff, Eye, Globe, RefreshCw, Repeat2 } from "lucide-react";
+import { Plus, Trash2, EyeOff, Eye, Globe, RefreshCw, Repeat2, Clock as ClockIcon } from "lucide-react";
+import PageHeader from "@/components/admin/PageHeader";
 import {
   COMMON_TIMEZONES, tzToTz,
   todayIn, tomorrowIn, currentTimeIn,
@@ -207,16 +208,19 @@ export default function AvailabilityPage() {
 
   return (
     <div className="p-6 max-w-3xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">Availability</h1>
-        <button
-          onClick={() => load(true)}
-          disabled={refreshing}
-          className={`p-2 rounded-xl hover:bg-slate-100 transition-all text-slate-600 hover:text-slate-900 ${refreshing ? "animate-spin text-purple-700" : ""}`}
-        >
-          <RefreshCw size={17} />
-        </button>
-      </div>
+      <PageHeader
+        icon={ClockIcon}
+        title="Availability"
+        actions={
+          <button
+            onClick={() => load(true)}
+            disabled={refreshing}
+            className={`p-2 rounded-xl hover:bg-slate-100 transition-all text-slate-600 hover:text-slate-900 ${refreshing ? "animate-spin text-purple-700" : ""}`}
+          >
+            <RefreshCw size={17} />
+          </button>
+        }
+      />
 
       <div className="cosmic-card p-4 mb-6 flex flex-col sm:flex-row sm:items-center gap-3">
         <div className="flex items-center gap-2 text-slate-600 shrink-0">
