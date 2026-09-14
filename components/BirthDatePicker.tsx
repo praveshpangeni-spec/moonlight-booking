@@ -175,7 +175,9 @@ export default function BirthDatePicker({ value, onChange, lang }: Props) {
   const [bsMonth, setBsMonth] = useState("");
   const [bsDay, setBsDay] = useState("");
 
-  const adYears = Array.from({ length: 71 }, (_, i) => String(1950 + i)); // 1950–2020
+  // 1950 through the current year, so this never goes stale again.
+  const currentAdYear = new Date().getFullYear();
+  const adYears = Array.from({ length: currentAdYear - 1950 + 1 }, (_, i) => String(1950 + i));
   const bsYears = Array.from({ length: 91 }, (_, i) => String(2000 + i)); // 2000–2090 ≈ 1943–2034 AD
 
   const adMonths = lang === "en" ? AD_MONTHS_EN : AD_MONTHS_NE;
