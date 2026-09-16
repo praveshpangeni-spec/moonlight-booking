@@ -1022,7 +1022,7 @@ export default function BookingsPage() {
                         {/* Session details */}
                         <p className="text-slate-500 text-xs font-bold uppercase tracking-wider pt-1">Session</p>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div className="col-span-2">
+                          <div className="sm:col-span-2">
                             <LabelRow label="Time Zone (for the date & time below)">
                               <SearchableSelect
                                 value={editTz}

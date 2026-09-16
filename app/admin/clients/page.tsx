@@ -415,7 +415,7 @@ function FollowUpModal({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="col-span-2">
+          <div className="sm:col-span-2">
             <label className="text-slate-500 text-xs mb-1 block">Service</label>
             <select className={inputCls} style={{ colorScheme: "light" }}
               value={form.service} onChange={e => onService(e.target.value)}>
@@ -466,7 +466,7 @@ function FollowUpModal({
               <option value="paid">Paid</option>
             </select>
           </div>
-          <div className="col-span-2">
+          <div className="sm:col-span-2">
             <label className="text-slate-500 text-xs mb-1 block">Notes (optional)</label>
             <textarea className={`${inputCls} resize-none`} rows={2}
               value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} />
