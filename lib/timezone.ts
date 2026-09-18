@@ -177,6 +177,12 @@ export function timezonesByRegion(): { region: string; zones: string[] }[] {
 // to users than the name they actually use day to day.
 const TZ_ABBR_OVERRIDE: Record<string, string> = {
   'Asia/Kathmandu': 'NPT',
+  'Asia/Tokyo': 'JST',
+  'Asia/Seoul': 'KST',
+  'Asia/Kolkata': 'IST',
+  'Asia/Singapore': 'SGT',
+  'Asia/Hong_Kong': 'HKT',
+  'Asia/Dubai': 'GST',
 };
 
 export function getTzAbbr(tz: string): string {

@@ -32,6 +32,7 @@ export interface BookingData {
   birthPlace: string;
   gender: string;
   currentLocation: string;
+  clientTimezone: string;        // client's own IANA zone (from their country / chosen zone)
   country: string;
   notes: string;
   familyMembers: FamilyMember[];
@@ -53,6 +54,7 @@ export const INITIAL_BOOKING: BookingData = {
   birthPlace: "",
   gender: "",
   currentLocation: "",
+  clientTimezone: "Asia/Kathmandu",
   country: "Nepal",
   notes: "",
   familyMembers: [],

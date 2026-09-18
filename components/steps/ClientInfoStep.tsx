@@ -330,6 +330,9 @@ export default function ClientInfoStep({ booking, update, next, back, lang }: Pr
       birthPlace,
       gender,
       currentLocation: country,
+      // the zone actually shown in the session preview — the chosen sub-zone for
+      // multi-zone countries, otherwise the country's own zone
+      clientTimezone: (countryZones.length > 1 ? locationTz : countryByName(country)?.tz) || "",
       country,
       notes,
       familyMembers,

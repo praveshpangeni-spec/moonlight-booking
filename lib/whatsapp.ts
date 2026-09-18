@@ -1,5 +1,5 @@
-import { tzToTz, TORONTO_TZ } from "@/lib/timezone";
-import { timezoneForLocation } from "@/lib/location-tz";
+import { tzToTz, TORONTO_TZ, normalizeTz } from "@/lib/timezone";
+import { timezoneForLocation, labelForTimezone } from "@/lib/location-tz";
 
 // Fallbacks for the default (Moonlight) business when no settings are passed.
 const DEFAULT_WA = "+1 (437) 898-4606";
@@ -69,8 +69,8 @@ export function bookingWhatsappMessage(
   // Show the appointment in the CLIENT's own local time when we know their
   // country; otherwise fall back to Nepal time as before.
   const loc = timezoneForLocation(opts.clientLocation);
-  const targetTz = opts.clientTimezone || loc?.tz || NEPAL_TZ;
-  const targetLabel = loc?.labelNe || (opts.clientTimezone ? "स्थानीय" : "नेपाली");
+  const targetTz = (opts.clientTimezone ? normalizeTz(opts.clientTimezone) : null) || loc?.tz || NEPAL_TZ;
+  const targetLabel = labelForTimezone(targetTz);
   const { date, time } = tzToTz(storedDate, storedStartTime, fromTz, targetTz);
   const [y, mo, d] = date.split("-").map(Number);
   const dayNe = DAYS_NE[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()];

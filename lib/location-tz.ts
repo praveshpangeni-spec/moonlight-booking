@@ -3,7 +3,20 @@
 // "भारतीय समय अनुसार" / "नर्वे समय अनुसार" etc. instead of always Nepal time.
 // Falls back to null (caller defaults to Nepal time) for unmapped countries.
 
+import { COUNTRIES, countryByName } from "./countries-data";
+
 interface LocTz { tz: string; labelNe: string }
+
+// Free-text spellings people actually type for a country.
+const ALIASES: Record<string, string> = {
+  "america": "united states", "us": "united states", "u.s.": "united states", "u.s.a": "united states",
+  "u.s.a.": "united states", "united states of america": "united states",
+  "england": "united kingdom", "scotland": "united kingdom", "wales": "united kingdom",
+  "britain": "united kingdom", "great britain": "united kingdom", "northern ireland": "united kingdom",
+  "emirates": "united arab emirates", "korea": "south korea",
+};
+
+const GENERIC_LABEL_NE = "स्थानीय"; // "local" — used when no country-specific word exists
 
 const COUNTRY_TZ: Record<string, LocTz> = {
   "nepal": { tz: "Asia/Kathmandu", labelNe: "नेपाली" },
@@ -71,10 +84,31 @@ const COUNTRY_TZ: Record<string, LocTz> = {
   "other": { tz: "Asia/Kathmandu", labelNe: "नेपाली" },
 };
 
-// "City, Country" or just "Country" → { tz, labelNe }, or null if unmapped
+// "City, Country" or just "Country" → { tz, labelNe }, or null if unrecognised.
+// Every comma-separated part is tried (last first), so "Texas, America" and
+// "Japan, Tokyo" both resolve. Countries without a hand-written Nepali label
+// still get their real timezone (from the full country list) rather than
+// silently falling back to Nepal time.
 export function timezoneForLocation(location: string | null | undefined): LocTz | null {
   if (!location) return null;
-  const parts = location.split(",").map(s => s.trim()).filter(Boolean);
-  const country = (parts[parts.length - 1] || "").toLowerCase();
-  return COUNTRY_TZ[country] || null;
+  const parts = location.split(",").map(s => s.trim().toLowerCase()).filter(Boolean).reverse();
+  for (const raw of parts) {
+    const key = ALIASES[raw] || raw;
+    if (COUNTRY_TZ[key]) return COUNTRY_TZ[key];
+    const c = countryByName(key);
+    if (c) return { tz: c.tz, labelNe: GENERIC_LABEL_NE };
+  }
+  return null;
+}
+
+// The Nepali adjective for whichever timezone the message actually quotes.
+// Derived from the TIMEZONE, not the country field, so a client whose zone was
+// set explicitly (e.g. Asia/Tokyo) can never be labelled with a different
+// country's name.
+export function labelForTimezone(tz: string): string {
+  if (tz === "Asia/Kathmandu") return "नेपाली";
+  for (const v of Object.values(COUNTRY_TZ)) if (v.tz === tz) return v.labelNe;
+  const owner = COUNTRIES.find(c => c.tz === tz || c.zones?.includes(tz));
+  if (owner) return COUNTRY_TZ[owner.name.toLowerCase()]?.labelNe ?? GENERIC_LABEL_NE;
+  return GENERIC_LABEL_NE;
 }

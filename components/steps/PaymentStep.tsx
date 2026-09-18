@@ -131,6 +131,7 @@ export default function PaymentStep({ booking, back, lang, onSuccess }: Props) {
           birth_place:      person.birthPlace.trim(),
           gender:           person.gender?.trim() || null,
           current_location: booking.currentLocation?.trim() || null,
+          timezone: booking.clientTimezone?.trim() || null,
           source:           "web" as const,
         } as never);
         if (insertError) throw new Error(insertError.message);

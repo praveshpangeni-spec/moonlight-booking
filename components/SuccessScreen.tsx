@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { SERVICE_LABELS } from "@/lib/database.types";
 import type { BookingData, Lang } from "@/lib/booking-types";
 import { usePublicBiz } from "@/lib/public-biz";
+import { getTzAbbr } from "@/lib/timezone";
 
 const FALLBACK_WA = "9779849938289";
 
@@ -28,10 +29,17 @@ export default function SuccessScreen({ booking, lang }: Props) {
     return `${hour}:${m.toString().padStart(2, "0")} ${period}`;
   };
 
+  // booking.date is the client's local calendar day and localStartTime their
+  // local clock time; startTime is the business's clock and must not be mixed in.
+  const shownTime = booking.localStartTime ?? booking.startTime;
+  const timeLabel = shownTime
+    ? `${formatTime(shownTime)} ${getTzAbbr(booking.userTz || biz.timezone)}`
+    : "";
+
   const waMessage = encodeURIComponent(
     lang === "en"
-      ? `Hello! I just made a payment for a session on ${biz.name}.\nName: ${booking.name}\nService: ${serviceInfo?.en}\nDate: ${booking.date ? format(booking.date, "MMMM d, yyyy") : ""}\nTime: ${booking.startTime ? formatTime(booking.startTime) : ""}`
-      : `नमस्ते! मैले ${biz.name} मा भुक्तानी गरें।\nनाम: ${booking.name}\nसेवा: ${serviceInfo?.ne}\nमिति: ${booking.date ? format(booking.date, "MMMM d, yyyy") : ""}\nसमय: ${booking.startTime ? formatTime(booking.startTime) : ""}`
+      ? `Hello! I just made a payment for a session on ${biz.name}.\nName: ${booking.name}\nService: ${serviceInfo?.en}\nDate: ${booking.date ? format(booking.date, "MMMM d, yyyy") : ""}\nTime: ${timeLabel}`
+      : `नमस्ते! मैले ${biz.name} मा भुक्तानी गरें।\nनाम: ${booking.name}\nसेवा: ${serviceInfo?.ne}\nमिति: ${booking.date ? format(booking.date, "MMMM d, yyyy") : ""}\nसमय: ${timeLabel}`
   );
 
   const t = {
@@ -74,7 +82,7 @@ export default function SuccessScreen({ booking, lang }: Props) {
             {[
               { label: t.service, value: serviceInfo ? (lang === "en" ? serviceInfo.en : serviceInfo.ne) : "" },
               { label: t.date, value: booking.date ? format(booking.date, "MMMM d, yyyy") : "" },
-              { label: t.time, value: booking.startTime ? formatTime(booking.startTime) : "" },
+              { label: t.time, value: timeLabel },
               { label: t.duration, value: `${booking.durationMinutes} ${t.min}` },
               { label: t.amount, value: `NPR ${booking.amount.toLocaleString()}` },
             ].map(({ label, value }) => (
