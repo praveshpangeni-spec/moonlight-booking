@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { format } from "date-fns";
-import { SERVICE_LABELS } from "@/lib/database.types";
+import { serviceName } from "@/lib/service-name";
 import { Clock, Wallet, RefreshCw, MessageCircle, CalendarDays, Globe, ArrowLeftRight, LayoutDashboard } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import { toWaNumber } from "@/lib/countries";
@@ -48,7 +48,7 @@ const STATUS_COLOR: Record<string, string> = {
 };
 
 export default function AdminDashboard() {
-  const { biz, settings } = useBusiness();
+  const { biz, settings, services } = useBusiness();
   const bizAbbr = getTzAbbr(biz.timezone);
   const bizIsNepal = biz.timezone === NEPAL_TZ;
   const primaryTzKey = `moonlight-admin-primary-tz:${biz.id}`;
@@ -265,7 +265,6 @@ export default function AdminDashboard() {
                 {dayBookings.length > 0 && (
                   <div className="divide-y divide-[#e4e7f2]">
                     {dayBookings.map((b) => {
-                      const service = SERVICE_LABELS[b.service_type as keyof typeof SERVICE_LABELS];
                       return (
                         <div key={b.id} className="flex items-center gap-2 px-3 py-3 hover:bg-slate-50 transition-all cursor-pointer" onClick={() => setDetail(b)}>
                           {/* Time — primary zone first, matching whichever country opened this dashboard */}
@@ -284,7 +283,7 @@ export default function AdminDashboard() {
                           {/* Client + service */}
                           <div className="flex-1 min-w-0">
                             <p className="text-slate-800 font-semibold text-sm leading-tight break-words">{b.clients?.name || "—"}</p>
-                            <p className="text-slate-500 text-[11px] truncate">{service?.en || b.service_type}</p>
+                            <p className="text-slate-500 text-[11px] truncate">{serviceName(services, b.service_type)}</p>
                           </div>
 
                           {/* Amount + status badges (pushed right) */}
@@ -333,7 +332,7 @@ export default function AdminDashboard() {
             </div>
             <div className="space-y-2 text-sm">
               {([
-                ["Service", SERVICE_LABELS[detail.service_type as keyof typeof SERVICE_LABELS]?.en || detail.service_type],
+                ["Service", serviceName(services, detail.service_type)],
                 ["Date", format(new Date((detail.localDate ?? detail.date) + "T12:00"), "MMM d, yyyy")],
                 ["Time", bizIsNepal
                   ? `${tzFmt12(detail.start_time)} ${bizAbbr} · ${detail.duration_minutes} min`

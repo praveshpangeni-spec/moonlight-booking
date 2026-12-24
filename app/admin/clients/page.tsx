@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { format } from "date-fns";
-import { SERVICE_LABELS } from "@/lib/database.types";
+import { serviceName } from "@/lib/service-name";
 import { Search, ChevronDown, ChevronUp, Phone, MapPin, Calendar, MessageCircle, Trash2, Loader2, Clock, User, CalendarPlus, X, Users } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import { toWaNumber } from "@/lib/countries";
@@ -279,14 +279,13 @@ export default function ClientsPage() {
                       ) : (
                         <div className="space-y-1.5">
                           {sessionBookings.map(b => {
-                            const service = SERVICE_LABELS[b.service_type as keyof typeof SERVICE_LABELS];
                             return (
                               <div key={b.id} className="flex items-center gap-3 bg-[#f1f3fa] rounded-xl px-3 py-2">
                                 <div className="flex-1 min-w-0">
                                   <p className="text-slate-700 text-sm">
                                     {format(new Date(b.date + "T12:00"), "MMM d, yyyy")} · {fmt12(b.start_time)}
                                   </p>
-                                  <p className="text-slate-500 text-xs">{service?.ne || b.service_type} · {b.duration_minutes}m</p>
+                                  <p className="text-slate-500 text-xs">{serviceName(services, b.service_type, "ne")} · {b.duration_minutes}m</p>
                                 </div>
                                 <span className="text-amber-600 text-xs font-bold shrink-0">
                                   {formatMoney(b.amount, b.currency)}

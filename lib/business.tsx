@@ -46,6 +46,7 @@ interface BusinessContextValue {
   settings: BusinessSettings;
   services: Service[];
   serviceByKey: (key: string) => Service | undefined;
+  reload: () => Promise<void>;
 }
 
 const BusinessContext = createContext<BusinessContextValue | null>(null);
@@ -60,32 +61,32 @@ export function BusinessProvider({ children }: { children: React.ReactNode }) {
   const [value, setValue] = useState<BusinessContextValue | null>(null);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    const load = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return; // layout handles the login redirect
+  const load = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return; // layout handles the login redirect
 
-      const { data: bu } = await supabase
-        .from("business_users").select("business_id")
-        .eq("user_id", session.user.id).maybeSingle();
-      if (!bu) { setError("This login is not linked to any business."); return; }
+    const { data: bu } = await supabase
+      .from("business_users").select("business_id")
+      .eq("user_id", session.user.id).maybeSingle();
+    if (!bu) { setError("This login is not linked to any business."); return; }
 
-      const [{ data: biz }, { data: settings }, { data: services }] = await Promise.all([
-        supabase.from("businesses").select("*").eq("id", bu.business_id).single(),
-        supabase.from("business_settings").select("*").eq("business_id", bu.business_id).maybeSingle(),
-        supabase.from("services").select("*").eq("business_id", bu.business_id).order("key"),
-      ]);
-      if (!biz) { setError("Business not found."); return; }
+    const [{ data: biz }, { data: settings }, { data: services }] = await Promise.all([
+      supabase.from("businesses").select("*").eq("id", bu.business_id).single(),
+      supabase.from("business_settings").select("*").eq("business_id", bu.business_id).maybeSingle(),
+      supabase.from("services").select("*").eq("business_id", bu.business_id).order("key"),
+    ]);
+    if (!biz) { setError("Business not found."); return; }
 
-      setValue({
-        biz: biz as Business,
-        settings: (settings ?? {}) as BusinessSettings,
-        services: (services ?? []) as Service[],
-        serviceByKey: (key: string) => ((services ?? []) as Service[]).find(s => s.key === key),
-      });
-    };
-    load();
-  }, []);
+    setValue({
+      biz: biz as Business,
+      settings: (settings ?? {}) as BusinessSettings,
+      services: (services ?? []) as Service[],
+      serviceByKey: (key: string) => ((services ?? []) as Service[]).find(s => s.key === key),
+      reload: load,
+    });
+  };
+
+  useEffect(() => { load(); }, []);
 
   if (error) {
     return (

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { format } from "date-fns";
 import { SERVICE_LABELS, type ServiceType } from "@/lib/database.types";
+import { serviceName } from "@/lib/service-name";
 import { CheckCircle, Wallet, MessageCircle, ChevronDown, ChevronUp, Search, Plus, Pencil, Save, X, Trash2, Calendar as CalendarIcon } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import { toWaNumber, tzForCountry, countryByName, COUNTRIES } from "@/lib/countries";
@@ -117,7 +118,11 @@ export default function BookingsPage() {
   const activeServices = services.filter(s => s.active);
   const svcPrice    = (key: string) => serviceByKey(key)?.price ?? SERVICE_LABELS[key as ServiceType]?.price ?? 0;
   const svcDuration = (key: string) => serviceByKey(key)?.duration_minutes ?? SERVICE_LABELS[key as ServiceType]?.duration ?? 60;
-  const svcNameEn   = (key: string) => serviceByKey(key)?.name_en ?? SERVICE_LABELS[key as ServiceType]?.en ?? key;
+  // Blank form, starting on a service this business actually offers at its own price.
+  const newAddForm = () => {
+    const service = (activeServices.find(s => s.key === DEFAULT_ADD.service) ?? activeServices[0])?.key as ServiceType ?? DEFAULT_ADD.service;
+    return { ...DEFAULT_ADD, service, amount: Number(svcPrice(service)), duration: svcDuration(service), currency: biz.currency || "NPR" };
+  };
   // Business timezone first, then the shortcuts, then every remaining IANA
   // zone — searchable by city or country name.
   const bookingTimezones = useMemo(
@@ -141,7 +146,7 @@ export default function BookingsPage() {
 
   // Add booking form
   const [showAdd, setShowAdd] = useState(false);
-  const [addForm, setAddForm] = useState({ ...DEFAULT_ADD, currency: biz.currency || "NPR" });
+  const [addForm, setAddForm] = useState(newAddForm);
   const [addSaving, setAddSaving] = useState(false);
   const [addError, setAddError] = useState("");
   const [addAvailSlots, setAddAvailSlots] = useState<string[]>([]);
@@ -273,7 +278,7 @@ export default function BookingsPage() {
 
   // ── Add booking ────────────────────────────────────────────────────
   const handleAddServiceChange = (service: ServiceType) => {
-    setAddForm(f => ({ ...f, service, amount: svcPrice(service), duration: svcDuration(service) }));
+    setAddForm(f => ({ ...f, service, amount: Number(svcPrice(service)), duration: svcDuration(service) }));
   };
 
   const handleAddBooking = async () => {
@@ -353,7 +358,7 @@ export default function BookingsPage() {
           date: tor.date,
           startTime: tor.time,
           durationMinutes,
-          service: svcNameEn(addForm.service),
+          service: serviceName(services, addForm.service),
           notes: addForm.notes.trim() || undefined,
           paymentStatus: addForm.paymentStatus,
           businessId: biz.id,
@@ -361,7 +366,7 @@ export default function BookingsPage() {
       }
 
       setShowAdd(false);
-      setAddForm({ ...DEFAULT_ADD, currency: biz.currency || "NPR" });
+      setAddForm(newAddForm());
       setBookTz(biz.timezone);
       load();
     } catch (e: any) {
@@ -537,7 +542,7 @@ export default function BookingsPage() {
         subtitle={`${filtered.length} ${filtered.length === 1 ? "booking" : "bookings"}`}
         actions={
           <button
-            onClick={() => { setShowAdd(p => !p); setAddError(""); setAddAvailSlots([]); setAddForm({ ...DEFAULT_ADD, currency: biz.currency || "NPR" }); setBookTz(biz.timezone); }}
+            onClick={() => { setShowAdd(p => !p); setAddError(""); setAddAvailSlots([]); setAddForm(newAddForm()); setBookTz(biz.timezone); }}
             className={`flex items-center gap-2 text-sm font-semibold px-4 py-2 rounded-xl border transition-all ${
               showAdd ? "border-purple-500 bg-purple-500/10 text-purple-700" : "border-[#e4e7f2] text-slate-700 hover:border-purple-500/40"
             }`}
@@ -728,7 +733,7 @@ export default function BookingsPage() {
                 <button key={key} type="button"
                   onClick={() => setAddForm(f => ({
                     ...f, slotMode: key, startTime: "",
-                    duration: key === "custom" ? f.duration : SERVICE_LABELS[f.service].duration,
+                    duration: key === "custom" ? f.duration : svcDuration(f.service),
                   }))}
                   className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                     addForm.slotMode === key ? "bg-purple-600 text-white" : "text-slate-600 hover:text-slate-800"
@@ -900,7 +905,6 @@ export default function BookingsPage() {
       ) : (
         <div className="space-y-2">
           {filtered.map(b => {
-            const service = SERVICE_LABELS[b.service_type as keyof typeof SERVICE_LABELS];
             const isOpen = expanded === b.id;
             const isEditing = editingId === b.id;
 
@@ -921,7 +925,7 @@ export default function BookingsPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-slate-900 font-semibold break-words">{b.clients?.name || "—"}</p>
-                    <p className="text-slate-500 text-xs truncate mb-1.5">{service?.ne || b.service_type} · {b.duration_minutes}m</p>
+                    <p className="text-slate-500 text-xs truncate mb-1.5">{serviceName(services, b.service_type, "ne")} · {b.duration_minutes}m</p>
                     <div className="flex items-center flex-wrap gap-1.5">
                       <span className="text-amber-600 font-bold text-sm">{fmtAmount(b)}</span>
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_COLOR[b.status]}`}>{b.status}</span>

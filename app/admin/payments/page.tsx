@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { format } from "date-fns";
-import { SERVICE_LABELS } from "@/lib/database.types";
+import { serviceName } from "@/lib/service-name";
 import { Wallet, TrendingUp, Clock, CheckCircle, Search } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import { useBusiness } from "@/lib/business";
@@ -83,7 +83,7 @@ function getDateRange(range: Range, today: string): { from: string; to: string }
 }
 
 export default function PaymentsPage() {
-  const { biz } = useBusiness();
+  const { biz, services } = useBusiness();
   const [payments, setPayments] = useState<Payment[]>([]);
   const [range, setRange] = useState<Range>("this_month");
   const [search, setSearch] = useState("");
@@ -266,7 +266,6 @@ export default function PaymentsPage() {
       ) : (
         <div className="space-y-2">
           {filtered.map(p => {
-            const service = SERVICE_LABELS[p.service_type as keyof typeof SERVICE_LABELS];
             const isPaid = p.payment_status === "paid";
             return (
               <div key={p.id} className="cosmic-card p-4 flex items-center gap-4">
@@ -284,7 +283,7 @@ export default function PaymentsPage() {
                 <div className="flex-1 min-w-0">
                   <p className="text-slate-900 font-semibold truncate">{p.clients?.name || "—"}</p>
                   <p className="text-slate-500 text-xs">
-                    {fmtDate(p.date)} · {fmt12(p.start_time)} · {service?.ne || p.service_type}
+                    {fmtDate(p.date)} · {fmt12(p.start_time)} · {serviceName(services, p.service_type, "ne")}
                   </p>
                 </div>
 

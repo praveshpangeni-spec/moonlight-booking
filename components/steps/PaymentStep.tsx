@@ -1,11 +1,11 @@
 ﻿"use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { format } from "date-fns";
 import { Loader2, Copy, Check } from "lucide-react";
 import { getTzAbbr, fmt12 } from "@/lib/timezone";
 import { supabase } from "@/lib/supabase";
-import { SERVICE_LABELS } from "@/lib/database.types";
+import { serviceName } from "@/lib/service-name";
 import { addToCalendar } from "@/lib/calendar";
 import toast from "react-hot-toast";
 import type { BookingData, Lang } from "@/lib/booking-types";
@@ -29,7 +29,7 @@ interface Props {
 }
 
 export default function PaymentStep({ booking, back, lang, onSuccess }: Props) {
-  const { biz, settings } = usePublicBiz();
+  const { biz, settings, services } = usePublicBiz();
   // Use the explicit country field set from the dropdown in ClientInfoStep
   const isNepal = booking.country === "Nepal";
 
@@ -46,7 +46,10 @@ export default function PaymentStep({ booking, back, lang, onSuccess }: Props) {
   const [copiedPayPal, setCopiedPayPal] = useState(false);
   const [confirming, setConfirming]   = useState(false);
 
-  const serviceInfo = booking.service ? SERVICE_LABELS[booking.service] : null;
+  const serviceEn = booking.service ? serviceName(services, booking.service) : "";
+  const serviceLabel = booking.service ? serviceName(services, booking.service, lang) : "";
+  // What has already been saved per person, so a retry after a failure never duplicates anyone
+  const saved = useRef<{ clientId: string; client: boolean; booking: boolean }[]>([]);
   const displayTime = booking.localStartTime ?? booking.startTime ?? "";
   const tzAbbr      = booking.userTz ? getTzAbbr(booking.userTz) : "ET";
 
@@ -104,9 +107,9 @@ export default function PaymentStep({ booking, back, lang, onSuccess }: Props) {
   };
 
   const handleSubmit = async () => {
+    if (submitting) return;
     setConfirming(false);
-    const tempId = crypto.randomUUID();
-    onSuccess(tempId);
+    setSubmitting(true);
 
     // Primary booker + each family member — same slot, own client + booking + calendar event.
     // A phone number never identifies a single person: every person gets their own client
@@ -119,9 +122,11 @@ export default function PaymentStep({ booking, back, lang, onSuccess }: Props) {
     try {
       const dateStr = booking.dbDate ?? format(booking.date!, "yyyy-MM-dd");
 
-      for (const person of people) {
-        const clientId = crypto.randomUUID();
-        const { error: insertError } = await supabase.from("clients").insert({
+      for (const [i, person] of people.entries()) {
+        const progress = (saved.current[i] ??= { clientId: crypto.randomUUID(), client: false, booking: false });
+        if (progress.booking) continue;
+        const { clientId } = progress;
+        const { error: insertError } = progress.client ? { error: null } : await supabase.from("clients").insert({
           id:               clientId,
           business_id:      biz.id,
           name:             person.name.trim(),
@@ -135,6 +140,7 @@ export default function PaymentStep({ booking, back, lang, onSuccess }: Props) {
           source:           "web" as const,
         } as never);
         if (insertError) throw new Error(insertError.message);
+        progress.client = true;
 
         const { error: bkError } = await supabase.from("bookings").insert({
           business_id:      biz.id,
@@ -152,6 +158,7 @@ export default function PaymentStep({ booking, back, lang, onSuccess }: Props) {
           client_notes:     booking.notes?.trim() || null,
         });
         if (bkError) throw new Error(bkError.message);
+        progress.booking = true;
 
         // Block the owner's Google Calendar (fire-and-forget, one event per person)
         addToCalendar({
@@ -159,14 +166,22 @@ export default function PaymentStep({ booking, back, lang, onSuccess }: Props) {
           date: dateStr,
           startTime: booking.startTime!,
           durationMinutes: booking.durationMinutes,
-          service: serviceInfo ? serviceInfo.en : undefined,
+          service: serviceEn || undefined,
           notes: booking.notes?.trim() || undefined,
           paymentStatus: "unpaid",
           businessId: biz.id,
         });
       }
+      onSuccess(saved.current[0].clientId);
     } catch (err: any) {
-      console.error("Background save error:", err);
+      console.error("Booking save error:", err);
+      toast.error(
+        lang === "en"
+          ? "Your booking was not saved. Please try again, or message us on WhatsApp. Do not pay twice."
+          : "तपाईंको बुकिङ सुरक्षित भएन। फेरि प्रयास गर्नुहोस् वा WhatsApp मा सम्पर्क गर्नुहोस्। दोहोर्याएर भुक्तानी नगर्नुहोस्।",
+        { duration: 10000 },
+      );
+      setSubmitting(false);
     }
   };
 
@@ -180,7 +195,7 @@ export default function PaymentStep({ booking, back, lang, onSuccess }: Props) {
           </h3>
           <div className="space-y-2">
             {[
-              { label: t.service,  value: serviceInfo ? (lang === "en" ? serviceInfo.en : serviceInfo.ne) : "" },
+              { label: t.service,  value: serviceLabel },
               { label: t.date,     value: booking.date ? format(booking.date, "MMMM d, yyyy") : "" },
               { label: t.time,     value: displayTime ? `${fmt12(displayTime)} ${tzAbbr}` : "" },
               { label: t.duration, value: `${booking.durationMinutes} ${t.min}` },

@@ -10,6 +10,8 @@ import PageHeader from "@/components/admin/PageHeader";
 // (eSewa number + QR, PayPal link, bank, WhatsApp, international amounts).
 
 const inputCls = "w-full bg-[#f1f3fa] border border-[#e4e7f2] rounded-xl px-3 py-2 text-slate-800 text-sm outline-none focus:border-purple-500 transition-all";
+// White, so the boxes stand out on the grey service cards
+const svcInputCls = inputCls.replace("bg-[#f1f3fa]", "bg-white");
 
 function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
@@ -21,19 +23,41 @@ function Field({ label, children, hint }: { label: string; children: React.React
   );
 }
 
+// Numbers are held as text while typing so a field can be cleared and retyped.
+const EMPTY_SVC = { name_en: "", name_ne: "", duration_minutes: "60", price: "2500" };
+
+const parseMinutes = (v: string | number) => {
+  const n = Math.round(Number(v));
+  if (!(n > 0)) throw new Error("Enter the length in minutes");
+  return n;
+};
+const parsePrice = (v: string | number) => {
+  const n = Math.round(Number(v)); // booking amounts are whole numbers
+  if (v === "" || !(n >= 0)) throw new Error("Enter a price");
+  return n;
+};
+
+// Stable id stored on bookings. Nepali-only names have no Latin letters to
+// build one from, and similar names must not collide, hence the suffix.
+function makeKey(name: string, taken: string[]) {
+  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/(^_|_$)/g, "") || "service";
+  let key = base;
+  for (let n = 2; taken.includes(key); n++) key = `${base}_${n}`;
+  return key;
+}
+
 export default function SetupPage() {
-  const { biz } = useBusiness();
+  const { biz, reload } = useBusiness();
   const [settings, setSettings] = useState<any>({});
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [newSvc, setNewSvc] = useState({ name_en: "", name_ne: "", duration_minutes: 60, price: 2500 });
+  const [newSvc, setNewSvc] = useState(EMPTY_SVC);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = async () => {
-    setLoading(true);
     const [{ data: st }, { data: svcs }] = await Promise.all([
       supabase.from("business_settings").select("*").eq("business_id", biz.id).maybeSingle(),
       supabase.from("services").select("*").eq("business_id", biz.id).order("key"),
@@ -45,9 +69,15 @@ export default function SetupPage() {
 
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (!notice) return;
+    const id = setTimeout(() => setNotice(""), 4000);
+    return () => clearTimeout(id);
+  }, [notice]);
+
   const run = async (fn: () => Promise<unknown>, msg?: string) => {
     setError(""); setNotice(""); setBusy(true);
-    try { await fn(); await load(); if (msg) setNotice(msg); }
+    try { await fn(); await Promise.all([load(), reload()]); if (msg) setNotice(msg); }
     catch (e: any) { setError(e.message); }
     setBusy(false);
   };
@@ -90,32 +120,36 @@ export default function SetupPage() {
   }, "QR removed.");
 
   // ── services ─────────────────────────────────────────────────────
-  const saveService = (s: Service) => run(async () => {
+  const saveService = (s: SvcDraft) => run(async () => {
+    if (!s.name_en.trim()) throw new Error("Enter a service name");
     const { error } = await supabase.from("services").update({
       name_en: s.name_en.trim(),
       name_ne: s.name_ne?.trim() || null,
-      duration_minutes: Number(s.duration_minutes) || 60,
-      price: Number(s.price) || 0,
+      duration_minutes: parseMinutes(s.duration_minutes),
+      price: parsePrice(s.price),
       active: s.active,
     } as never).eq("id", s.id);
     if (error) throw new Error(error.message);
   }, "Service saved.");
 
   const addService = () => run(async () => {
-    const key = newSvc.name_en.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/(^_|_$)/g, "");
-    if (!key) throw new Error("Enter a service name");
+    const nameNe = newSvc.name_ne.trim();
+    const nameEn = newSvc.name_en.trim() || nameNe;
+    if (!nameEn) throw new Error("Enter a service name");
+    if (services.some(s => s.name_en.trim().toLowerCase() === nameEn.toLowerCase()))
+      throw new Error(`You already have a service called "${nameEn}"`);
     const { error } = await supabase.from("services").insert({
       business_id: biz.id,
-      key,
-      name_en: newSvc.name_en.trim(),
-      name_ne: newSvc.name_ne.trim() || null,
-      duration_minutes: Number(newSvc.duration_minutes) || 60,
-      price: Number(newSvc.price) || 0,
+      key: makeKey(nameEn, services.map(s => s.key)),
+      name_en: nameEn,
+      name_ne: nameNe || null,
+      duration_minutes: parseMinutes(newSvc.duration_minutes),
+      price: parsePrice(newSvc.price),
       active: true,
     } as never);
-    if (error) throw new Error(error.code === "23505" ? "A service with a similar name already exists" : error.message);
-    setNewSvc({ name_en: "", name_ne: "", duration_minutes: 60, price: 2500 });
-  }, "Service added.");
+    if (error) throw new Error(error.message);
+    setNewSvc(EMPTY_SVC);
+  }, "Service added. It is now on your booking page.");
 
   const deleteService = (s: Service) => {
     if (!confirm(`Delete "${s.name_en}"? Existing bookings keep their records.`)) return;
@@ -131,8 +165,15 @@ export default function SetupPage() {
     <div className="p-4 sm:p-6 max-w-3xl mx-auto">
       <PageHeader icon={Settings} title="Setup" subtitle="Your services and payment details — shown on your booking page" />
 
-      {error && <p className="text-red-600 text-sm mb-4">{error}</p>}
-      {notice && <p className="text-green-700 text-sm mb-4">{notice}</p>}
+      {/* Fixed, so the result is visible wherever on the page the button was */}
+      {(error || notice) && (
+        <div role="status" onClick={() => { setError(""); setNotice(""); }}
+          className={`fixed left-4 right-4 bottom-24 md:bottom-6 z-50 mx-auto max-w-md rounded-xl border bg-white px-4 py-3 text-sm shadow-lg cursor-pointer ${
+            error ? "border-red-500/40 text-red-600" : "border-green-500/40 text-green-700"
+          }`}>
+          {error || notice}
+        </div>
+      )}
 
       {/* ── Services ── */}
       <div className="cosmic-card p-5 mb-6">
@@ -143,30 +184,30 @@ export default function SetupPage() {
           {/* add */}
           <div className="bg-[#f1f3fa] rounded-xl p-3">
             <p className="text-slate-500 text-[11px] mb-2">Add a new service</p>
-            <div className="flex flex-wrap items-end gap-2">
-              <div className="flex-1 min-w-[140px]">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div>
                 <label className="text-slate-500 text-[10px] block">Name (English)</label>
-                <input className={inputCls} placeholder="e.g. Tarot Reading" value={newSvc.name_en}
+                <input className={svcInputCls} placeholder="e.g. Tarot Reading" value={newSvc.name_en}
                   onChange={e => setNewSvc(v => ({ ...v, name_en: e.target.value }))} />
               </div>
-              <div className="flex-1 min-w-[120px]">
+              <div>
                 <label className="text-slate-500 text-[10px] block">Name (नेपाली, optional)</label>
-                <input className={inputCls} value={newSvc.name_ne}
+                <input className={svcInputCls} value={newSvc.name_ne}
                   onChange={e => setNewSvc(v => ({ ...v, name_ne: e.target.value }))} />
               </div>
-              <div className="w-20">
+              <div>
                 <label className="text-slate-500 text-[10px] block">Minutes</label>
-                <input className={inputCls} type="number" value={newSvc.duration_minutes}
-                  onChange={e => setNewSvc(v => ({ ...v, duration_minutes: parseInt(e.target.value) || 60 }))} />
+                <input className={svcInputCls} type="number" value={newSvc.duration_minutes}
+                  onChange={e => setNewSvc(v => ({ ...v, duration_minutes: e.target.value }))} />
               </div>
-              <div className="w-24">
+              <div>
                 <label className="text-slate-500 text-[10px] block">Price ({biz.currency})</label>
-                <input className={inputCls} type="number" value={newSvc.price}
-                  onChange={e => setNewSvc(v => ({ ...v, price: parseInt(e.target.value) || 0 }))} />
+                <input className={svcInputCls} type="number" value={newSvc.price}
+                  onChange={e => setNewSvc(v => ({ ...v, price: e.target.value }))} />
               </div>
-              <button onClick={addService} disabled={busy || !newSvc.name_en.trim()}
-                className="flex items-center gap-1 text-xs font-semibold text-amber-600 bg-amber-500/10 border border-amber-500/30 px-3 py-2 rounded-lg hover:bg-amber-500/20 transition-all disabled:opacity-40">
-                <Plus size={13} /> Add
+              <button onClick={addService} disabled={busy || !(newSvc.name_en.trim() || newSvc.name_ne.trim())}
+                className="col-span-2 sm:col-span-4 flex items-center justify-center gap-1 text-xs font-semibold text-amber-600 bg-amber-500/10 border border-amber-500/30 px-3 py-2 rounded-lg hover:bg-amber-500/20 transition-all disabled:opacity-40">
+                <Plus size={13} /> Add service
               </button>
             </div>
           </div>
@@ -242,35 +283,53 @@ export default function SetupPage() {
   );
 }
 
+type SvcDraft = Omit<Service, "duration_minutes" | "price"> & { duration_minutes: string | number; price: string | number };
+
 function SvcRow({ svc, busy, onSave, onDelete }: {
   svc: Service; busy: boolean;
-  onSave: (s: Service) => void; onDelete: () => void;
+  onSave: (s: SvcDraft) => void; onDelete: () => void;
 }) {
-  const [s, setS] = useState(svc);
+  const [s, setS] = useState<SvcDraft>(svc);
   useEffect(() => { setS(svc); }, [svc]);
   return (
-    <div className="flex flex-wrap items-center gap-2 bg-[#f1f3fa] rounded-xl p-3">
-      <input className={`${inputCls} flex-1 min-w-[130px]`} value={s.name_en}
-        onChange={e => setS(v => ({ ...v, name_en: e.target.value }))} />
-      <input className={`${inputCls} flex-1 min-w-[110px]`} placeholder="नेपाली नाम" value={s.name_ne ?? ""}
-        onChange={e => setS(v => ({ ...v, name_ne: e.target.value }))} />
-      <input className={`${inputCls} w-20`} type="number" title="minutes" value={s.duration_minutes}
-        onChange={e => setS(v => ({ ...v, duration_minutes: parseInt(e.target.value) || 60 }))} />
-      <input className={`${inputCls} w-24`} type="number" title="price" value={s.price}
-        onChange={e => setS(v => ({ ...v, price: parseInt(e.target.value) || 0 }))} />
-      <label className="flex items-center gap-1 text-xs text-slate-600">
-        <input type="checkbox" checked={s.active}
-          onChange={e => setS(v => ({ ...v, active: e.target.checked }))} />
-        active
-      </label>
-      <button onClick={() => onSave(s)} disabled={busy}
-        className="p-1.5 rounded-lg text-purple-700 hover:bg-purple-500/10 transition-all" title="Save">
-        <Save size={14} />
-      </button>
-      <button onClick={onDelete} disabled={busy}
-        className="p-1.5 rounded-lg text-red-600 hover:bg-red-500/10 transition-all" title="Delete">
-        <Trash2 size={14} />
-      </button>
+    <div className="bg-[#f1f3fa] rounded-xl p-3 space-y-2">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div>
+          <label className="text-slate-500 text-[10px] block">Name (English)</label>
+          <input className={svcInputCls} value={s.name_en}
+            onChange={e => setS(v => ({ ...v, name_en: e.target.value }))} />
+        </div>
+        <div>
+          <label className="text-slate-500 text-[10px] block">Name (नेपाली)</label>
+          <input className={svcInputCls} value={s.name_ne ?? ""}
+            onChange={e => setS(v => ({ ...v, name_ne: e.target.value }))} />
+        </div>
+        <div>
+          <label className="text-slate-500 text-[10px] block">Minutes</label>
+          <input className={svcInputCls} type="number" value={s.duration_minutes}
+            onChange={e => setS(v => ({ ...v, duration_minutes: e.target.value }))} />
+        </div>
+        <div>
+          <label className="text-slate-500 text-[10px] block">Price</label>
+          <input className={svcInputCls} type="number" value={s.price}
+            onChange={e => setS(v => ({ ...v, price: e.target.value }))} />
+        </div>
+      </div>
+      <div className="flex items-center gap-2">
+        <label className="flex items-center gap-1.5 text-xs text-slate-600 mr-auto">
+          <input type="checkbox" checked={s.active}
+            onChange={e => setS(v => ({ ...v, active: e.target.checked }))} />
+          Show on booking page
+        </label>
+        <button onClick={() => onSave(s)} disabled={busy}
+          className="flex items-center gap-1 text-xs font-semibold text-purple-700 bg-purple-500/10 border border-purple-500/30 px-3 py-1.5 rounded-lg hover:bg-purple-500/20 transition-all disabled:opacity-40">
+          <Save size={13} /> Save
+        </button>
+        <button onClick={onDelete} disabled={busy} title="Delete" aria-label="Delete service"
+          className="p-1.5 rounded-lg text-red-600 hover:bg-red-500/10 transition-all">
+          <Trash2 size={15} />
+        </button>
+      </div>
     </div>
   );
 }
