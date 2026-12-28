@@ -167,15 +167,16 @@ export default function AdminDashboard() {
     return { dateStr, dayLabel, dateLabel, isToday: i === 0 };
   });
 
-  // Group by the viewer-local date, earliest scheduled time (business clock,
-  // which sorts identically to any fixed zone's clock) first within each day
+  // Group by the viewer-local date, earliest first within each day. Sort on the
+  // stored date AND time: one viewer day can span two business dates, so clock
+  // time alone would put a 6:45 AM session after a 7:45 PM one.
   const byDate: Record<string, Booking[]> = {};
   for (const b of weekBookings) {
     const key = b.localDate ?? b.date;
     if (!byDate[key]) byDate[key] = [];
     byDate[key].push(b);
   }
-  for (const d in byDate) byDate[d].sort((a, b) => a.start_time.localeCompare(b.start_time));
+  for (const d in byDate) byDate[d].sort((a, b) => (a.date + a.start_time).localeCompare(b.date + b.start_time));
 
   const amtDisplay = (b: Booking) =>
     formatMoney(b.amount, b.currency || (b.payment_method === "paypal" ? "USD" : "NPR"));
@@ -185,17 +186,17 @@ export default function AdminDashboard() {
       <PageHeader
         icon={LayoutDashboard}
         title="Dashboard"
-        subtitle={format(new Date(), "EEEE, MMMM d, yyyy")}
+        subtitle={format(new Date(), "EEE, MMM d")}
         actions={
           <>
             {!bizIsNepal && (
               <button
                 onClick={togglePrimaryTz}
                 title="Switch which timezone is shown first"
-                className="flex items-center gap-1.5 text-xs font-semibold text-purple-700 bg-purple-500/10 border border-purple-500/30 px-3 py-1.5 rounded-lg hover:bg-purple-500/20 transition-all"
+                className="flex items-center gap-1.5 text-xs font-semibold text-purple-700 bg-purple-500/10 border border-purple-500/30 px-3 py-2 rounded-lg hover:bg-purple-500/20 transition-all"
               >
                 <Globe size={13} />
-                {primaryTz === NEPAL_TZ ? "Nepal" : "Business"} time first
+                {primaryTz === NEPAL_TZ ? "Nepal" : "Business"} time
                 <ArrowLeftRight size={12} />
               </button>
             )}
@@ -207,13 +208,13 @@ export default function AdminDashboard() {
       />
 
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-4 mb-8">
+      <div className="grid grid-cols-3 gap-3 sm:gap-4 mb-7">
         {[
           { label: "Today's Sessions", value: stats.today, color: "purple" },
           { label: "Pending Confirm",  value: stats.pending, color: "amber" },
           { label: "Awaiting Payment", value: stats.unpaid,  color: "red" },
         ].map(({ label, value, color }) => (
-          <div key={label} className={`cosmic-card p-4 border-l-2 ${
+          <div key={label} className={`cosmic-card p-3 sm:p-4 border-l-2 ${
             color === "purple" ? "border-l-purple-500" :
             color === "amber"  ? "border-l-amber-500"  : "border-l-red-500"
           }`}>
@@ -232,12 +233,19 @@ export default function AdminDashboard() {
         <h2 className="text-lg font-semibold text-slate-900">This Week</h2>
       </div>
 
-      {loading ? (
+      {loading && weekBookings.length === 0 ? (
         <div className="cosmic-card p-12 text-center text-slate-500">Loading...</div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {weekDays.map(({ dateStr, dayLabel, dateLabel, isToday }) => {
             const dayBookings = byDate[dateStr] || [];
+            // Empty days are one quiet line, so the days with sessions stand out
+            if (dayBookings.length === 0 && !isToday) return (
+              <div key={dateStr} className="flex items-center justify-between px-4 py-1 text-xs text-slate-400">
+                <span><span className="font-semibold text-slate-500">{dayLabel}</span> &nbsp;{dateLabel}</span>
+                <span>free</span>
+              </div>
+            );
             return (
               <div key={dateStr} className={`cosmic-card overflow-hidden ${isToday ? "border border-purple-500/40" : ""}`}>
                 {/* Day header */}
@@ -257,7 +265,7 @@ export default function AdminDashboard() {
                       {dayBookings.length} session{dayBookings.length !== 1 ? "s" : ""}
                     </span>
                   ) : (
-                    <span className="text-slate-400 text-xs">free</span>
+                    <span className="text-slate-500 text-xs">No sessions</span>
                   )}
                 </div>
 
@@ -303,10 +311,10 @@ export default function AdminDashboard() {
                           {b.clients?.phone && (
                             <button
                               onClick={(e) => { e.stopPropagation(); wa(b); }}
-                              className="shrink-0 p-1.5 rounded-lg text-slate-500 hover:text-green-700 hover:bg-green-500/10 transition-all"
-                              title="WhatsApp"
+                              className="shrink-0 p-2.5 -mr-1 rounded-lg text-green-600 hover:text-green-700 hover:bg-green-500/10 transition-all"
+                              title="WhatsApp" aria-label={`WhatsApp ${b.clients.name}`}
                             >
-                              <MessageCircle size={14} />
+                              <MessageCircle size={18} />
                             </button>
                           )}
                         </div>

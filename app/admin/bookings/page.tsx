@@ -12,6 +12,7 @@ import { tzToTz, fmt12 as tzFmt12, getTzAbbr, todayIn, currentTimeIn, COMMON_TIM
 import { buildTzOptions } from "@/lib/tz-options";
 import SearchableSelect from "@/components/SearchableSelect";
 import { useBusiness } from "@/lib/business";
+import toast from "react-hot-toast";
 import { useRefreshOnFocus } from "@/lib/use-refresh";
 import BirthDatePicker from "@/components/BirthDatePicker";
 import { addToCalendar, markCalendarPaid, deleteCalendarEvent, updateCalendarEvent } from "@/lib/calendar";
@@ -20,7 +21,7 @@ import { adToBs } from "@/lib/nepali-date";
 import { CURRENCIES, formatMoney } from "@/lib/currency";
 import type { FamilyMember } from "@/lib/booking-types";
 
-type Status = "all" | "pending" | "confirmed" | "completed" | "cancelled";
+type Status = "upcoming" | "all" | "pending" | "confirmed" | "completed" | "cancelled";
 
 interface Booking {
   id: string;
@@ -40,6 +41,7 @@ interface Booking {
 }
 
 const STATUS_TABS: { key: Status; label: string }[] = [
+  { key: "upcoming", label: "Upcoming" },
   { key: "all", label: "All" },
   { key: "pending", label: "Pending" },
   { key: "confirmed", label: "Confirmed" },
@@ -139,7 +141,7 @@ export default function BookingsPage() {
     [bookingTimezones, biz.timezone],
   );
   const [bookings, setBookings] = useState<Booking[]>([]);
-  const [filter, setFilter] = useState<Status>("all");
+  const [filter, setFilter] = useState<Status>("upcoming");
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -158,7 +160,7 @@ export default function BookingsPage() {
   // Edit booking
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({
-    date: "", startTime: "", duration: "", status: "", paymentMethod: "", paymentStatus: "", amount: "", currency: "NPR", adminNotes: "",
+    date: "", startTime: "", duration: "", status: "", paymentMethod: "", paymentStatus: "", amount: "", currency: "NPR", adminNotes: "", service: "",
     clientName: "", clientPhone: "", clientBirthDate: "", clientBirthTime: "", clientBirthPlace: "", clientCurrentLocation: "", clientTimezone: "",
   });
   const [editSaving, setEditSaving] = useState(false);
@@ -169,19 +171,18 @@ export default function BookingsPage() {
 
   const load = async () => {
     setLoading(true);
-    let q = supabase
+    const { data, error } = await supabase
       .from("bookings")
       .select("*, clients(id, name, phone, birth_date, birth_time, birth_place, current_location, timezone, gender)")
       .eq("business_id", biz.id)
       .order("date", { ascending: false })
-      .order("start_time");
-    if (filter !== "all") q = q.eq("status", filter);
-    const { data } = await q;
-    setBookings((data as Booking[]) || []);
+      .order("start_time", { ascending: false });
+    if (error) toast.error("Could not load bookings. Check your connection.");
+    else setBookings((data as Booking[]) || []);
     setLoading(false);
   };
 
-  useEffect(() => { load(); }, [filter]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useRefreshOnFocus(load);
 
   // ── Workflow actions ────────────────────────────────────────────────
@@ -387,15 +388,9 @@ export default function BookingsPage() {
     setEditingId(b.id);
     // Stored values are in the business timezone, so start editing in it.
     setEditTz(biz.timezone);
-    // Default the third preview row to the client's own timezone when their
-    // location tells us one, falling back to a zone that isn't already shown.
-    const clientTz = clientLocationTz(b.clients?.current_location);
-    setEditPreviewTz(
-      clientTz && clientTz !== biz.timezone && clientTz !== "Asia/Kathmandu"
-        ? clientTz
-        : "America/Denver",
-    );
+    setEditPreviewTz("America/Denver");
     setEditForm({
+      service:          b.service_type,
       date:             b.date,
       startTime:        b.start_time,
       duration:         String(b.duration_minutes),
@@ -446,7 +441,8 @@ export default function BookingsPage() {
     const newDuration = parseInt(editForm.duration) || 60;
     // The form holds the time in `editTz`; storage is always business time.
     const stored = tzToTz(editForm.date, editForm.startTime, editTz, biz.timezone);
-    await supabase.from("bookings").update({
+    const { error } = await supabase.from("bookings").update({
+      service_type:     editForm.service as ServiceType,
       date:             stored.date,
       start_time:       stored.time,
       duration_minutes: newDuration,
@@ -457,6 +453,11 @@ export default function BookingsPage() {
       currency:         editForm.currency,
       admin_notes:      editForm.adminNotes.trim() || null,
     }).eq("id", b.id);
+    if (error) {
+      toast.error(`Not saved: ${error.message}`);
+      setEditSaving(false);
+      return;
+    }
 
     // Update the linked client's details too
     if (b.clients?.id) {
@@ -496,11 +497,21 @@ export default function BookingsPage() {
 
   const fmtAmount = (b: Booking) => formatMoney(b.amount, b.currency);
 
+  const isUpcoming = (b: Booking) =>
+    b.status !== "cancelled" && b.status !== "completed" && !isPastConsultation(b);
+
+  const inTab = (b: Booking) =>
+    filter === "all" || (filter === "upcoming" ? isUpcoming(b) : b.status === filter);
+
+  // Searching from Upcoming looks through every booking, so past clients are findable.
   const filtered = bookings.filter(b =>
-    !search ||
-    b.clients?.name.toLowerCase().includes(search.toLowerCase()) ||
-    b.clients?.phone.includes(search)
+    search.trim()
+      ? (filter === "upcoming" || inTab(b)) &&
+        (b.clients?.name.toLowerCase().includes(search.trim().toLowerCase()) || b.clients?.phone.includes(search.trim()))
+      : inTab(b)
   );
+  // Next session first when looking ahead; most recent first otherwise.
+  if (filter === "upcoming" && !search.trim()) filtered.reverse();
 
   const inputCls = "w-full bg-[#f1f3fa] border border-[#e4e7f2] rounded-xl px-3 py-2 text-slate-800 text-sm outline-none focus:border-purple-500 transition-all";
   const selectCls = `${inputCls}`;
@@ -604,7 +615,7 @@ export default function BookingsPage() {
                 onChange={e => setAddForm(f => ({ ...f, clientBirthPlace: e.target.value }))} />
             </LabelRow>
             <LabelRow label="Current Location (Country)">
-              <SearchableSelect
+              <SearchableSelect compact
                 value={addForm.clientCurrentLocation}
                 onChange={v => setAddForm(f => ({ ...f, clientCurrentLocation: v, clientTimezone: tzForCountry(v) || f.clientTimezone }))}
                 options={countryOptions}
@@ -613,7 +624,7 @@ export default function BookingsPage() {
               />
             </LabelRow>
             <LabelRow label="Client's Time Zone">
-              <SearchableSelect
+              <SearchableSelect compact
                 value={addForm.clientTimezone}
                 onChange={v => setAddForm(f => ({ ...f, clientTimezone: v }))}
                 options={bookingTimezones}
@@ -714,7 +725,7 @@ export default function BookingsPage() {
                 onChange={e => setAddForm(f => ({ ...f, date: e.target.value }))} />
             </LabelRow>
             <LabelRow label="Time Zone">
-              <SearchableSelect
+              <SearchableSelect compact
                 value={bookTz}
                 onChange={setBookTz}
                 options={bookingTimezones}
@@ -808,7 +819,7 @@ export default function BookingsPage() {
                 </div>
                 <div className="flex items-center gap-3 text-sm pt-1 border-t border-[#e4e7f2]">
                   <div className="flex-1 min-w-0">
-                    <SearchableSelect
+                    <SearchableSelect compact
                       value={addPreviewTz}
                       onChange={setAddPreviewTz}
                       options={otherTimezones}
@@ -898,13 +909,15 @@ export default function BookingsPage() {
         ))}
       </div>
 
-      {loading ? (
+      {loading && bookings.length === 0 ? (
         <div className="text-center text-slate-500 py-12">Loading...</div>
       ) : filtered.length === 0 ? (
-        <div className="cosmic-card p-12 text-center text-slate-500">No bookings found</div>
+        <div className="cosmic-card p-12 text-center text-slate-500">{filter === "upcoming" && !search ? "No upcoming bookings" : "No bookings found"}</div>
       ) : (
         <div className="space-y-2">
           {filtered.map(b => {
+            const npt = tzToTz(b.date, b.start_time, biz.timezone, "Asia/Kathmandu");
+            const day = new Date(b.date + "T12:00");
             const isOpen = expanded === b.id;
             const isEditing = editingId === b.id;
 
@@ -915,19 +928,19 @@ export default function BookingsPage() {
                   className="w-full p-4 text-left flex items-start gap-3 hover:bg-slate-50 transition-all"
                   onClick={() => { setExpanded(isOpen ? null : b.id); if (isEditing) setEditingId(null); }}
                 >
-                  <div className="min-w-[96px] shrink-0">
-                    <p className="text-slate-700 text-sm font-medium">{format(new Date(b.date + "T12:00"), "MMM d")}</p>
-                    <p className="text-slate-500 text-xs">{format(new Date(b.date + "T12:00"), "yyyy")}</p>
+                  <div className="w-[118px] shrink-0">
+                    <p className="text-slate-700 text-sm font-medium">{format(day, "EEE, MMM d")}</p>
+                    {day.getFullYear() !== new Date().getFullYear() && <p className="text-slate-500 text-xs">{day.getFullYear()}</p>}
                     <p className="text-purple-700 text-xs mt-1">{fmt12(b.start_time)} <span className="text-slate-500">{bizAbbr}</span></p>
                     {biz.timezone !== "Asia/Kathmandu" && (
-                      <p className="text-amber-600/80 text-xs">{fmt12(tzToTz(b.date, b.start_time, biz.timezone, "Asia/Kathmandu").time)} <span className="text-slate-500">NPT</span></p>
+                      <p className="text-amber-600/80 text-xs">{fmt12(npt.time)} <span className="text-slate-500">NPT{npt.date !== b.date && ` · ${format(new Date(npt.date + "T12:00"), "MMM d")}`}</span></p>
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-slate-900 font-semibold break-words">{b.clients?.name || "—"}</p>
-                    <p className="text-slate-500 text-xs truncate mb-1.5">{serviceName(services, b.service_type, "ne")} · {b.duration_minutes}m</p>
+                    <p className="text-slate-500 text-xs truncate mb-0.5">{serviceName(services, b.service_type, "ne")} · {b.duration_minutes}m</p>
+                    <p className="text-amber-600 font-bold text-sm mb-1.5">{fmtAmount(b)}</p>
                     <div className="flex items-center flex-wrap gap-1.5">
-                      <span className="text-amber-600 font-bold text-sm">{fmtAmount(b)}</span>
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_COLOR[b.status]}`}>{b.status}</span>
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
                         b.payment_status === "paid" ? "bg-green-500/20 text-green-700" : "bg-red-500/20 text-red-600"
@@ -950,7 +963,8 @@ export default function BookingsPage() {
                           {([
                             ["Name", b.clients.name],
                             ["Phone", b.clients.phone],
-                            ["Birth Date", b.clients.birth_date],
+                            ["Birth Date (AD)", b.clients.birth_date],
+                            ["Birth Date (BS)", b.clients.birth_date ? adToBs(b.clients.birth_date) : null],
                             ["Birth Time", b.clients.birth_time ? fmt12(b.clients.birth_time) : null],
                             ["Birth Place", b.clients.birth_place],
                             ["Location", b.clients.current_location],
@@ -1004,7 +1018,7 @@ export default function BookingsPage() {
                               value={editForm.clientBirthPlace} onChange={e => setEditForm(f => ({ ...f, clientBirthPlace: e.target.value }))} />
                           </LabelRow>
                           <LabelRow label="Current Location (Country)">
-                            <SearchableSelect
+                            <SearchableSelect compact
                               value={editForm.clientCurrentLocation}
                               onChange={v => setEditForm(f => ({ ...f, clientCurrentLocation: v, clientTimezone: tzForCountry(v) || f.clientTimezone }))}
                               options={editLocationOptions}
@@ -1013,7 +1027,7 @@ export default function BookingsPage() {
                             />
                           </LabelRow>
                           <LabelRow label="Client's Time Zone">
-                            <SearchableSelect
+                            <SearchableSelect compact
                               value={editForm.clientTimezone}
                               onChange={v => setEditForm(f => ({ ...f, clientTimezone: v }))}
                               options={bookingTimezones}
@@ -1027,8 +1041,18 @@ export default function BookingsPage() {
                         <p className="text-slate-500 text-xs font-bold uppercase tracking-wider pt-1">Session</p>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div className="sm:col-span-2">
+                            <LabelRow label="Service">
+                              <select className={selectCls} style={{ colorScheme: "light" }}
+                                value={editForm.service} onChange={e => setEditForm(f => ({ ...f, service: e.target.value }))}>
+                                {[...new Set([b.service_type, ...activeServices.map(s => s.key)])].map(k => (
+                                  <option key={k} value={k}>{serviceName(services, k)}</option>
+                                ))}
+                              </select>
+                            </LabelRow>
+                          </div>
+                          <div className="sm:col-span-2">
                             <LabelRow label="Time Zone (for the date & time below)">
-                              <SearchableSelect
+                              <SearchableSelect compact
                                 value={editTz}
                                 onChange={changeEditTz}
                                 options={bookingTimezones}
@@ -1131,7 +1155,7 @@ export default function BookingsPage() {
                               )}
                               <div className="flex items-center gap-3 text-sm pt-1 border-t border-[#e4e7f2]">
                                 <div className="flex-1 min-w-0">
-                                  <SearchableSelect
+                                  <SearchableSelect compact
                                     value={editPreviewTz}
                                     onChange={setEditPreviewTz}
                                     options={otherTimezones}
@@ -1153,38 +1177,38 @@ export default function BookingsPage() {
                           <textarea className={`${inputCls} resize-none`} rows={2}
                             value={editForm.adminNotes} onChange={e => setEditForm(f => ({ ...f, adminNotes: e.target.value }))} />
                         </LabelRow>
-                        <div className="flex gap-2 pt-1">
+                        <div className="grid grid-cols-2 sm:flex gap-2 pt-1">
                           <button onClick={() => setEditingId(null)}
-                            className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 bg-slate-100 border border-[#e4e7f2] px-3 py-1.5 rounded-lg hover:bg-slate-200 transition-all">
+                            className="flex items-center justify-center gap-1.5 text-sm font-semibold px-3 py-2.5 sm:py-2 rounded-xl border transition-all text-slate-600 bg-slate-100 border-[#e4e7f2] hover:bg-slate-200">
                             <X size={13} /> Cancel
                           </button>
                           <button onClick={() => handleSaveEdit(b)} disabled={editSaving}
-                            className="flex items-center gap-1.5 text-xs font-semibold text-purple-700 bg-purple-500/10 border border-purple-500/30 px-3 py-1.5 rounded-lg hover:bg-purple-500/20 transition-all">
+                            className="flex items-center justify-center gap-1.5 text-sm font-semibold px-3 py-2.5 sm:py-2 rounded-xl border transition-all text-white bg-purple-600 border-purple-600 hover:bg-purple-500 disabled:opacity-60">
                             <Save size={13} /> {editSaving ? "Saving..." : "Save Changes"}
                           </button>
                         </div>
                       </div>
                     ) : (
                       /* ── Workflow actions ── */
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
 
                         {/* 1. Payment Confirmed — shown until payment is received */}
                         {b.payment_status !== "paid" && (
                           confirmingPayment === b.id ? (
                             <>
-                              <span className="text-slate-600 text-xs">Payment received?</span>
+                              <span className="col-span-2 text-slate-600 text-sm">Payment received?</span>
                               <button onClick={() => confirmPayment(b)}
-                                className="flex items-center gap-1 text-xs font-semibold text-green-700 bg-green-500/10 border border-green-500/30 px-3 py-1.5 rounded-lg hover:bg-green-500/20 transition-all">
+                                className="flex items-center justify-center gap-1.5 text-sm font-semibold px-3 py-2.5 sm:py-2 rounded-xl border transition-all text-green-700 bg-green-500/10 border-green-500/30 hover:bg-green-500/20">
                                 <CheckCircle size={13} /> Yes
                               </button>
                               <button onClick={() => setConfirmingPayment(null)}
-                                className="flex items-center gap-1 text-xs font-semibold text-slate-600 bg-slate-100 border border-[#e4e7f2] px-3 py-1.5 rounded-lg hover:bg-slate-200 transition-all">
+                                className="flex items-center justify-center gap-1.5 text-sm font-semibold px-3 py-2.5 sm:py-2 rounded-xl border transition-all text-slate-600 bg-slate-100 border-[#e4e7f2] hover:bg-slate-200">
                                 <X size={13} /> No
                               </button>
                             </>
                           ) : (
                             <button onClick={() => setConfirmingPayment(b.id)}
-                              className="flex items-center gap-1.5 text-xs font-semibold text-amber-600 bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 rounded-lg hover:bg-amber-500/20 transition-all">
+                              className="col-span-2 flex items-center justify-center gap-1.5 text-sm font-semibold px-3 py-2.5 sm:py-2 rounded-xl border transition-all text-amber-700 bg-amber-500/10 border-amber-500/30 hover:bg-amber-500/20">
                               <Wallet size={13} /> Payment Confirmed
                             </button>
                           )
@@ -1193,20 +1217,20 @@ export default function BookingsPage() {
                         {/* 2. Consultation Done — only available after the allotted time has passed */}
                         {isPastConsultation(b) && b.status !== "completed" && (
                           <button onClick={() => { if (confirm(`Mark consultation for ${b.clients?.name ?? "client"} as done?`)) markDone(b.id); }}
-                            className="flex items-center gap-1.5 text-xs font-semibold text-purple-700 bg-purple-500/10 border border-purple-500/30 px-3 py-1.5 rounded-lg hover:bg-purple-500/20 transition-all">
+                            className="col-span-2 flex items-center justify-center gap-1.5 text-sm font-semibold px-3 py-2.5 sm:py-2 rounded-xl border transition-all text-purple-700 bg-purple-500/10 border-purple-500/30 hover:bg-purple-500/20">
                             <CheckCircle size={13} /> Consultation Done
                           </button>
                         )}
 
                         {/* Utility: Edit */}
                         <button onClick={() => startEdit(b)}
-                          className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 border border-[#e4e7f2] px-3 py-1.5 rounded-lg hover:bg-slate-200 transition-all">
+                          className="flex items-center justify-center gap-1.5 text-sm font-semibold px-3 py-2.5 sm:py-2 rounded-xl border transition-all text-slate-700 bg-slate-100 border-[#e4e7f2] hover:bg-slate-200">
                           <Pencil size={13} /> Edit
                         </button>
 
                         {/* Utility: Delete */}
                         <button onClick={() => deleteBooking(b)}
-                          className="flex items-center gap-1.5 text-xs font-semibold text-red-600 bg-red-500/10 border border-red-500/30 px-3 py-1.5 rounded-lg hover:bg-red-500/20 transition-all">
+                          className="order-last col-span-2 flex items-center justify-center gap-1.5 text-sm font-semibold px-3 py-2.5 sm:py-2 rounded-xl border transition-all text-red-600 border-transparent hover:bg-red-500/10">
                           <Trash2 size={13} /> Delete
                         </button>
 
@@ -1214,7 +1238,7 @@ export default function BookingsPage() {
                         {b.clients?.phone && (
                           <a href={`https://wa.me/${toWaNumber(b.clients.phone)}?text=${encodeURIComponent(bookingWhatsappMessage(b.clients.name, b.date, b.start_time, { whatsappNumber: settings.whatsapp_number, template: settings.wa_template, storageTz: biz.timezone, businessName: biz.name, birthDate: b.clients.birth_date, birthDateBs: b.clients.birth_date ? adToBs(b.clients.birth_date) : null, birthTime: b.clients.birth_time, birthPlace: b.clients.birth_place, clientLocation: b.clients.current_location, clientTimezone: b.clients.timezone }))}`}
                             target="_blank"
-                            className="flex items-center gap-1.5 text-xs font-semibold text-[#22c55e] bg-green-500/10 border border-green-500/30 px-3 py-1.5 rounded-lg hover:bg-green-500/20 transition-all ml-auto">
+                            className="flex items-center justify-center gap-1.5 text-sm font-semibold px-3 py-2.5 sm:py-2 rounded-xl border transition-all text-green-700 bg-green-500/10 border-green-500/30 hover:bg-green-500/20">
                             <MessageCircle size={13} /> WhatsApp
                           </a>
                         )}

@@ -178,7 +178,6 @@ export default function SlotStep({ booking, update, next, back, lang }: Props) {
   const tzOptions = useMemo(() => buildTzOptions([...COMMON_TIMEZONES]), []);
 
   const tzAbbr = getTzAbbr(userTz);
-  const isTorontoTz = userTz === biz.timezone;
   const svcRow = booking.service ? services.find(s => s.key === booking.service) : null;
   const serviceInfo = svcRow
     ? { en: svcRow.name_en, ne: svcRow.name_ne || svcRow.name_en }
@@ -202,15 +201,12 @@ export default function SlotStep({ booking, update, next, back, lang }: Props) {
       <div className="mb-4">
         <button
           onClick={() => setShowTzPicker(p => !p)}
-          className="flex items-center gap-2 text-xs text-slate-600 hover:text-slate-800 transition-colors"
+          className="flex items-center gap-2 py-2 text-sm text-left text-slate-600 hover:text-slate-800 transition-colors"
         >
           <Globe size={13} className="text-purple-700" />
-          <span>{t.your_tz}: <span className="text-purple-700">{tzAbbr}</span></span>
-          {!isTorontoTz && (
-            <span className="text-slate-500">
-              ({COMMON_TIMEZONES.find(t => t.value === userTz)?.label ?? tzLabel(userTz)})
-            </span>
-          )}
+          <span>{t.your_tz}: <span className="text-purple-700">
+            {COMMON_TIMEZONES.find(t => t.value === userTz)?.label ?? tzLabel(userTz)}
+          </span></span>
           <ChevronDown size={13} className={`transition-transform ${showTzPicker ? "rotate-180" : ""}`} />
         </button>
 
@@ -224,7 +220,9 @@ export default function SlotStep({ booking, update, next, back, lang }: Props) {
               emptyText={lang === "en" ? "No matches" : "कुनै मिल्दैन"}
             />
             <p className="text-slate-500 text-xs mt-1">
-              Times shown in your selected timezone. Changing will reset your date selection.
+              {lang === "en"
+                ? "Times are shown in this timezone. Changing it clears the date you picked."
+                : "समय यही समय क्षेत्र अनुसार देखाइएको छ। परिवर्तन गरे छानेको मिति हट्नेछ।"}
             </p>
           </div>
         )}

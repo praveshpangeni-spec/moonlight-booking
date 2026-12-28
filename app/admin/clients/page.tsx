@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { format } from "date-fns";
 import { serviceName } from "@/lib/service-name";
-import { Search, ChevronDown, ChevronUp, Phone, MapPin, Calendar, MessageCircle, Trash2, Loader2, Clock, User, CalendarPlus, X, Users } from "lucide-react";
+import { Search, ChevronDown, ChevronUp, MessageCircle, Trash2, Loader2, CalendarPlus, X, Users } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import { toWaNumber } from "@/lib/countries";
 import { useBusiness, type Business, type Service } from "@/lib/business";
@@ -137,7 +137,7 @@ export default function ClientsPage() {
         />
       </div>
 
-      {loading ? (
+      {loading && clients.length === 0 ? (
         <div className="text-center text-slate-500 py-12">Loading...</div>
       ) : filtered.length === 0 ? (
         <div className="cosmic-card p-12 text-center text-slate-500">No clients found</div>
@@ -194,84 +194,48 @@ export default function ClientsPage() {
                 {isOpen && (
                   <div className="px-4 pb-4 border-t border-[#e4e7f2] pt-3 space-y-4">
                     {/* Client details — everything on file for this person */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div className="flex items-center gap-2 text-sm text-slate-600">
-                        <Phone size={14} className="text-purple-700 shrink-0" />
-                        <span>{c.phone}</span>
-                      </div>
-                      {c.birth_date && (
-                        <div className="flex items-center gap-2 text-sm text-slate-600">
-                          <Calendar size={14} className="text-purple-700 shrink-0" />
-                          <span>{c.birth_date} AD</span>
+                    <div className="bg-[#f1f3fa] rounded-xl p-3 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
+                      {([
+                        ["Birth Date (AD)", c.birth_date],
+                        ["Birth Date (BS)", c.birth_date ? adToBs(c.birth_date) : null],
+                        ["Birth Time", c.birth_time ? fmt12(c.birth_time) : null],
+                        ["Birth Place", c.birth_place],
+                        ["Location", c.current_location],
+                        ["Gender", c.gender],
+                      ] as [string, string | null][]).filter(([, v]) => v).map(([label, v]) => (
+                        <div key={label} className="flex justify-between gap-3">
+                          <span className="text-slate-500">{label}</span>
+                          <span className="text-slate-800 text-right capitalize">{v}</span>
                         </div>
-                      )}
-                      {c.birth_date && adToBs(c.birth_date) && (
-                        <div className="flex items-center gap-2 text-sm text-slate-600">
-                          <Calendar size={14} className="text-amber-600 shrink-0" />
-                          <span>{adToBs(c.birth_date)}</span>
-                        </div>
-                      )}
-                      {c.birth_time && (
-                        <div className="flex items-center gap-2 text-sm text-slate-600">
-                          <Clock size={14} className="text-purple-700 shrink-0" />
-                          <span>{fmt12(c.birth_time)}</span>
-                        </div>
-                      )}
-                      {c.birth_place && (
-                        <div className="flex items-center gap-2 text-sm text-slate-600">
-                          <MapPin size={14} className="text-purple-700 shrink-0" />
-                          <span className="truncate">{c.birth_place}</span>
-                        </div>
-                      )}
-                      {c.current_location && (
-                        <div className="flex items-center gap-2 text-sm text-slate-600">
-                          <MapPin size={14} className="text-amber-600 shrink-0" />
-                          <span className="truncate">{c.current_location}</span>
-                        </div>
-                      )}
-                      {c.gender && (
-                        <div className="flex items-center gap-2 text-sm text-slate-600">
-                          <User size={14} className="text-purple-700 shrink-0" />
-                          <span className="capitalize">{c.gender}</span>
-                        </div>
-                      )}
+                      ))}
                     </div>
 
-                    {/* Schedule follow-up + WhatsApp + stats + delete */}
-                    <div className="flex items-center flex-wrap gap-3">
+                    <div className="grid grid-cols-2 sm:flex gap-2">
                       <button
                         onClick={() => setFollowUp(c)}
-                        className="flex items-center gap-1.5 text-xs font-semibold text-purple-700 bg-purple-500/10 border border-purple-500/30 px-3 py-1.5 rounded-lg hover:bg-purple-500/20 transition-all"
+                        className="flex items-center justify-center gap-1.5 text-sm font-semibold px-3 py-2.5 sm:py-2 rounded-xl border transition-all text-purple-700 bg-purple-500/10 border-purple-500/30 hover:bg-purple-500/20"
                       >
-                        <CalendarPlus size={13} /> Schedule Follow-up
+                        <CalendarPlus size={15} /> Follow-up
                       </button>
                       <a
                         href={`https://wa.me/${toWaNumber(c.phone)}?text=${encodeURIComponent(`नमस्ते ${c.name}!`)}`}
                         target="_blank"
-                        className="flex items-center gap-1.5 text-xs font-semibold text-[#22c55e] bg-green-500/10 border border-green-500/30 px-3 py-1.5 rounded-lg hover:bg-green-500/20 transition-all"
+                        className="flex items-center justify-center gap-1.5 text-sm font-semibold px-3 py-2.5 sm:py-2 rounded-xl border transition-all text-green-700 bg-green-500/10 border-green-500/30 hover:bg-green-500/20"
                       >
-                        <MessageCircle size={13} /> WhatsApp
+                        <MessageCircle size={15} /> WhatsApp
                       </a>
-                      {bookingMap[c.id] && (
-                        <span className="text-slate-500 text-xs flex-1">
-                          {sessionCount} session{sessionCount !== 1 ? "s" : ""} · {totalSpentDisplay} paid
-                        </span>
-                      )}
-                      <button
-                        onClick={() => deleteClient(c.id, c.name)}
-                        disabled={deletingClient === c.id}
-                        className="flex items-center gap-1.5 text-xs font-semibold text-red-600 bg-red-500/10 border border-red-500/30 px-3 py-1.5 rounded-lg hover:bg-red-500/20 transition-all disabled:opacity-50"
-                      >
-                        {deletingClient === c.id
-                          ? <Loader2 size={13} className="animate-spin" />
-                          : <Trash2 size={13} />}
-                        Delete
-                      </button>
                     </div>
 
                     {/* Booking history */}
                     <div>
-                      <p className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-2">Session History</p>
+                      <div className="flex items-baseline justify-between gap-3 mb-2">
+                        <p className="text-slate-500 text-xs font-bold uppercase tracking-wider">Session History</p>
+                        {bookingMap[c.id] && (
+                          <p className="text-slate-500 text-xs text-right">
+                            {sessionCount} session{sessionCount !== 1 ? "s" : ""} · {totalSpentDisplay} paid
+                          </p>
+                        )}
+                      </div>
                       {loadingBookings === c.id ? (
                         <p className="text-slate-500 text-sm">Loading...</p>
                       ) : sessionBookings.length === 0 ? (
@@ -299,6 +263,15 @@ export default function ClientsPage() {
                         </div>
                       )}
                     </div>
+
+                    <button
+                      onClick={() => deleteClient(c.id, c.name)}
+                      disabled={deletingClient === c.id}
+                      className="w-full sm:w-auto flex items-center justify-center gap-1.5 text-sm font-semibold px-3 py-2.5 sm:py-2 rounded-xl border transition-all text-red-600 border-transparent hover:bg-red-500/10 disabled:opacity-50"
+                    >
+                      {deletingClient === c.id ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
+                      Delete client
+                    </button>
                   </div>
                 )}
               </div>

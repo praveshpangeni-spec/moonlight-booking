@@ -389,7 +389,7 @@ export default function ClientInfoStep({ booking, update, next, back, lang }: Pr
               )}
             </div>
           </div>
-          <p className="text-slate-500 text-xs mt-1">{countryCode}{digits || "—"}</p>
+          {digits && <p className="text-slate-500 text-xs mt-1">{countryCode}{digits}</p>}
         </Field>
 
         <Field label={t.birthDate}>
@@ -509,7 +509,7 @@ export default function ClientInfoStep({ booking, update, next, back, lang }: Pr
 
       <div className="flex gap-3 mt-6">
         <button onClick={back} className="btn-ghost flex-1">{t.back}</button>
-        <button onClick={handleNext} className="btn-gold flex-1">{t.continue} →</button>
+        <button onClick={handleNext} className="btn-gold flex-[2] px-3 whitespace-nowrap">{t.continue} →</button>
       </div>
     </div>
   );

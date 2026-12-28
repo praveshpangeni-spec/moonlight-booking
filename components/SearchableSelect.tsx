@@ -20,6 +20,7 @@ interface Props {
   searchPlaceholder?: string;
   emptyText?: string;
   disabled?: boolean;
+  compact?: boolean; // match the smaller admin form fields
 }
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -38,6 +39,7 @@ export default function SearchableSelect({
   searchPlaceholder = "Type to search...",
   emptyText = "No matches",
   disabled = false,
+  compact = false,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -173,7 +175,11 @@ export default function SearchableSelect({
         type="button"
         disabled={disabled}
         onClick={() => setOpen(o => !o)}
-        className="input-cosmic w-full flex items-center gap-2 text-left disabled:opacity-50"
+        className={`${
+          compact
+            ? "bg-[#f1f3fa] border border-[#e4e7f2] rounded-xl px-3 py-2 text-slate-800 text-sm outline-none focus:border-purple-500"
+            : "input-cosmic"
+        } w-full flex items-center gap-2 text-left disabled:opacity-50`}
       >
         <span className="flex-1 min-w-0 truncate">
           {selected

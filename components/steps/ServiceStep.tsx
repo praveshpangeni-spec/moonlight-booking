@@ -79,7 +79,7 @@ export default function ServiceStep({ booking, update, next, lang }: Props) {
                 <p className={`font-medium ${selected ? "text-purple-700" : "text-slate-800"}`}>
                   {lang === "en" ? info.en : info.ne}
                 </p>
-                {lang === "ne" && (
+                {lang === "ne" && info.ne !== info.en && (
                   <p className="text-slate-500 text-xs mt-0.5">{info.en}</p>
                 )}
                 <p className="text-slate-500 text-xs mt-1">

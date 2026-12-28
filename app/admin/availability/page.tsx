@@ -261,7 +261,7 @@ export default function AvailabilityPage() {
         </p>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
-          <div className="md:col-span-2">
+          <div className="col-span-2">
             <label className="text-slate-500 text-xs mb-1 block">
               {repeatEnabled ? "Start Date" : "Date"} ({tzAbbr})
             </label>
@@ -300,11 +300,11 @@ export default function AvailabilityPage() {
           <button
             type="button"
             onClick={() => setRepeatEnabled(p => !p)}
-            className={`flex items-center gap-2 text-sm font-medium transition-colors ${repeatEnabled ? "text-amber-600" : "text-slate-600 hover:text-slate-800"}`}
+            className={`w-full flex items-center gap-2 py-1.5 text-sm font-medium transition-colors ${repeatEnabled ? "text-amber-600" : "text-slate-600 hover:text-slate-800"}`}
           >
             <Repeat2 size={15} />
             Repeat on days of the week
-            <span className={`ml-1 w-8 h-4 rounded-full transition-colors flex items-center ${repeatEnabled ? "bg-amber-500" : "bg-slate-700"}`}>
+            <span className={`ml-auto w-8 h-4 rounded-full transition-colors flex items-center ${repeatEnabled ? "bg-amber-500" : "bg-slate-300"}`}>
               <span className={`w-3 h-3 rounded-full bg-white mx-0.5 transition-transform ${repeatEnabled ? "translate-x-4" : "translate-x-0"}`} />
             </span>
           </button>
@@ -320,9 +320,9 @@ export default function AvailabilityPage() {
                       key={day}
                       type="button"
                       onClick={() => toggleRepeatDay(i)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
+                      className={`px-3 py-2 rounded-lg text-xs font-bold transition-all border ${
                         repeatDays.has(i)
-                          ? "bg-amber-500/20 border-amber-500 text-amber-300"
+                          ? "bg-amber-500/20 border-amber-500 text-amber-700"
                           : "border-[#d3d8ea] text-slate-500 hover:border-slate-500 hover:text-slate-700"
                       }`}
                     >
@@ -361,7 +361,7 @@ export default function AvailabilityPage() {
             value={newNote} onChange={e => setNewNote(e.target.value)} />
         </div>
         {error && <p className="text-red-600 text-sm mb-3">{error}</p>}
-        <button onClick={addSlot} disabled={saving} className="btn-gold px-6">
+        <button onClick={addSlot} disabled={saving} className="btn-gold px-6 w-full sm:w-auto">
           {saving
             ? "Adding..."
             : repeatEnabled && repeatDateCount > 0
@@ -391,7 +391,7 @@ export default function AvailabilityPage() {
                 {daySlots.map(({ slot, displayStart, displayEnd }) => (
                   <div
                     key={slot.id}
-                    className={`cosmic-card p-4 flex items-center gap-4 ${slot.is_blocked ? "opacity-50" : ""}`}
+                    className={`cosmic-card px-4 py-3 flex items-center gap-2 ${slot.is_blocked ? "opacity-50" : ""}`}
                   >
                     <div className="flex-1">
                       <p className="text-slate-900 font-semibold">
@@ -408,14 +408,14 @@ export default function AvailabilityPage() {
                     </div>
                     <button
                       onClick={() => toggleBlock(slot)}
-                      className="p-2 rounded-lg hover:bg-slate-100 transition-all text-slate-600 hover:text-amber-600"
+                      className="p-2.5 rounded-lg hover:bg-slate-100 transition-all text-slate-600 hover:text-amber-600"
                       title={slot.is_blocked ? "Unblock" : "Block"}
                     >
                       {slot.is_blocked ? <Eye size={17} /> : <EyeOff size={17} />}
                     </button>
                     <button
                       onClick={() => deleteSlot(slot.id)}
-                      className="p-2 rounded-lg hover:bg-red-500/10 transition-all text-slate-600 hover:text-red-600"
+                      className="p-2.5 rounded-lg hover:bg-red-500/10 transition-all text-slate-600 hover:text-red-600"
                       title="Delete"
                     >
                       <Trash2 size={17} />

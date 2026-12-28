@@ -1,5 +1,6 @@
 "use client";
 
+import { format } from "date-fns";
 import { useBusiness } from "@/lib/business";
 import { BadgeCheck, CalendarClock, AlertTriangle } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
@@ -50,7 +51,7 @@ export default function SubscriptionPage() {
           </div>
           <div className="flex justify-between">
             <span className="text-slate-500">Valid until</span>
-            <span className="text-slate-800">{biz.valid_until || "—"}</span>
+            <span className="text-slate-800">{biz.valid_until ? format(new Date(biz.valid_until + "T12:00"), "MMM d, yyyy") : "—"}</span>
           </div>
           {daysLeft !== null && daysLeft >= 0 && (
             <div className="flex justify-between">
